@@ -14,6 +14,8 @@ import Profile from './screens/Profile';
 import AdminPanel from './screens/AdminPanel';
 import PurchaseConfirm from './screens/PurchaseConfirm';
 import MultiplayerSetup from './screens/MultiplayerSetup';
+import DailyChallenge from './screens/DailyChallenge';
+import Leaderboard from './screens/Leaderboard';
 
 export default function App() {
   return (
@@ -24,6 +26,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/game" element={<Game />} />
+            <Route path="/daily" element={<DailyChallenge />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/admin" element={<AdminPanel />} />
             <Route path="/purchase/confirm" element={<PurchaseConfirm />} />

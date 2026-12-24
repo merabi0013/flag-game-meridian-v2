@@ -143,6 +143,18 @@ Everything under "Authentication setup", "Database", "Geographic data",
 and "What's real vs. what needs your configuration" from the previous
 version's README still applies unchanged — the backend didn't change.
 
+## Daily Challenge and leaderboards
+
+- `/daily`: 10 flags from the World set, Normal difficulty, the same for every
+  player on a given UTC day. One attempt per browser; a refresh resumes it.
+  Works without a backend.
+- `/leaderboard`: Today, Yesterday and All time (sum of daily scores). The
+  global table needs `server/` running (and `VITE_API_BASE` set when the
+  frontend is on GitHub Pages). Only signed-in players appear, one result per
+  day. Without a backend it shows your own recent results.
+- Scores are computed in the browser. The server rejects impossible values,
+  but a determined player can still cheat.
+
 ## Deploying to GitHub Pages
 
 The frontend (this repo, minus `server/`) can be built and published as a

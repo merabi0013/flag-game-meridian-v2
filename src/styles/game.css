@@ -200,3 +200,13 @@
 .results-support-note { margin-top: 14px; font-size: 0.82rem; color: var(--parchment-dim); }
 .results-support-link { color: var(--brass-bright); text-decoration: none; font-weight: 600; }
 .results-support-link:hover { text-decoration: underline; }
+
+/* ---------- Daily Challenge + leaderboard ---------- */
+.daily-meta { width: 100%; text-align: center; margin-top: 14px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--parchment-dim); }
+.lb-wrap { max-width: 720px; display: flex; flex-direction: column; gap: 20px; }
+.lb-tabs { margin-bottom: 16px; }
+.lb-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.lb-table th { text-align: left; font-size: 0.68rem; text-transform: uppercase; color: var(--parchment-dim); padding: 6px; }
+.lb-table td { padding: 9px 6px; border-top: 1px solid var(--line); }
+.lb-name { overflow-wrap: anywhere; }
+.lb-you td { background: rgba(207, 159, 69, 0.14); color: var(--brass-bright); }

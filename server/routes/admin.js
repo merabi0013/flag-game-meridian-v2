@@ -245,6 +245,7 @@ function buildAdminRouter() {
 
     const deleteTx = db.transaction((userId) => {
       db.prepare('DELETE FROM games WHERE user_id = ?').run(userId);
+      db.prepare('DELETE FROM daily_results WHERE user_id = ?').run(userId);
       db.prepare('DELETE FROM users WHERE id = ?').run(userId);
     });
     deleteTx(row.id);

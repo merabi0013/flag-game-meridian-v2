@@ -79,6 +79,8 @@ export default function Header() {
 
         <div className="nav-links">
           <Link to="/">Play</Link>
+          <Link to="/daily">Daily</Link>
+          <Link to="/leaderboard">Leaderboard</Link>
           <Link to="/profile">Profile</Link>
           {user?.isAdmin && <Link to="/admin">Admin</Link>}
           {IS_SUPPORT_CONFIGURED && (
@@ -161,6 +163,8 @@ export default function Header() {
           remain reachable on a phone, not just on desktop. */}
       <div ref={mobileNavRef} className={`mobile-nav-panel${mobileNavOpen ? ' open' : ''}`}>
         <Link to="/" onClick={() => setMobileNavOpen(false)}>Play</Link>
+        <Link to="/daily" onClick={() => setMobileNavOpen(false)}>Daily Challenge</Link>
+        <Link to="/leaderboard" onClick={() => setMobileNavOpen(false)}>Leaderboard</Link>
         <Link to="/profile" onClick={() => setMobileNavOpen(false)}>Profile</Link>
         {user?.isAdmin && <Link to="/admin" onClick={() => setMobileNavOpen(false)}>Administrative Panel</Link>}
         {IS_SUPPORT_CONFIGURED && (

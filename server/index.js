@@ -13,6 +13,7 @@ const { buildAdminRouter } = require('./routes/admin');
 const { buildCategoriesRouter } = require('./routes/categories');
 const { buildPurchaseRouter } = require('./routes/purchase');
 const { buildMultiplayerRouter } = require('./routes/multiplayer');
+const { buildLeaderboardRouter } = require('./routes/leaderboard');
 const { buildWebhookRouter } = require('./routes/webhooks');
 const { requireAuth } = require('./middleware/requireAuth');
 const { requireAdmin } = require('./middleware/requireAdmin');
@@ -72,6 +73,7 @@ app.use('/', buildStatsRouter());
 app.use('/', buildCategoriesRouter());
 app.use('/', buildPurchaseRouter());
 app.use('/', buildMultiplayerRouter());
+app.use('/', buildLeaderboardRouter());
 
 // Every route in buildAdminRouter() runs behind BOTH of these, in this
 // order, on every single request — there is no admin route that skips

@@ -41,7 +41,8 @@ export function useAuth() {
         });
         if (timeout) clearTimeout(timeout);
         if (cancelled) return;
-        setBackendReachable(true);
+        // A static host (GitHub Pages) answers 404 here: that means no backend.
+        setBackendReachable(res.ok);
         if (res.ok) {
           const data = await res.json();
           setUser(data.user || null);

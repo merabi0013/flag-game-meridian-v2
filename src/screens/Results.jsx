@@ -12,13 +12,13 @@ function formatTime(sec) {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-export default function Results({ result, onPlayAgain, syncNote }) {
+export default function Results({ result, onPlayAgain, syncNote, heading, children }) {
   const accuracy = result.totalQuestions ? Math.round((result.correct / result.totalQuestions) * 100) : 0;
   const reasonText = result.reason === 'timeout' ? "Time's up!" : 'Round complete';
 
   return (
     <div className="summary-card">
-      <span className="eyebrow">{reasonText}</span>
+      <span className="eyebrow">{heading || reasonText}</span>
       <div className="summary-score">{result.score}</div>
       <p className="summary-sub">
         {labelForCategory(result.categoryId)} · {result.difficulty} difficulty
@@ -52,9 +52,12 @@ export default function Results({ result, onPlayAgain, syncNote }) {
       <MissedFlagsList missed={result.missed} getCountry={getCountryById} />
 
       <div className="summary-actions">
-        <Button variant="primary" onClick={onPlayAgain}>
-          Play again
-        </Button>
+        {onPlayAgain && (
+          <Button variant="primary" onClick={onPlayAgain}>
+            Play again
+          </Button>
+        )}
+        {children}
         <Link className="btn btn-ghost" to="/">
           New category
         </Link>

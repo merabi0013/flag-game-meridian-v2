@@ -1,19 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import { ALL_COUNTRIES } from '../data/countries';
 import { labelForCategory, countriesForCategory, isPaidCategory } from '../utils/categories';
 import { useGame } from '../hooks/useGame';
-import { canSkip } from '../utils/gameLogic';
 import { useAuthContext } from '../context/AuthContext';
 import { usePaidCategoryCountries } from '../hooks/usePaidCategoryCountries';
 import { useWarnBeforeUnload } from '../hooks/useWarnBeforeUnload';
 import { useEnterToAdvance } from '../hooks/useEnterToAdvance';
-import FlagDisplay from '../components/FlagDisplay';
-import ProgressBar from '../components/ProgressBar';
-import ScoreDisplay from '../components/ScoreDisplay';
-import AnswerOption from '../components/AnswerOption';
-import AnswerInput from '../components/AnswerInput';
-import Button from '../components/Button';
+import { GameTopbar, FlagCard } from '../components/PlayArea';
 import Results from './Results';
 import MultiplayerGameSession from './MultiplayerGame';
 
@@ -108,9 +102,6 @@ function GameSession({ categoryId, paidPool, params }) {
   useWarnBeforeUnload(!state.ended && !state.error && state.questions?.length > 0);
   // Enter = "Next flag", but only while that button is actually enabled.
   useEnterToAdvance(!state.ended && !state.error && state.answered, advance);
-  const [hintUsed, setHintUsed] = useState(false);
-
-  const questionKey = state.questions?.[state.index]?.id;
 
   function handlePlayAgain() {
     const usp = new URLSearchParams({
@@ -127,17 +118,6 @@ function GameSession({ categoryId, paidPool, params }) {
     navigate({ pathname: '/game', search: `?${usp.toString()}` });
   }
 
-  function handleHint() {
-    if (state.answered || hintUsed) return;
-    setHintUsed(true);
-    useHint();
-  }
-
-  // One hint per question -- reset the lock whenever the question changes.
-  useEffect(() => {
-    setHintUsed(false);
-  }, [questionKey]);
-
   if (state.error) {
     return <ErrorPanel title="No flags found for this category" message="Something's off with that selection." />;
   }
@@ -147,23 +127,7 @@ function GameSession({ categoryId, paidPool, params }) {
   return (
     <main className="game-shell">
       <div className="container">
-        {!state.ended && (
-          <div className="game-topbar">
-            <div>
-              <span className="eyebrow">{labelForCategory(config.categoryId)}</span>
-              <div className="game-progress">
-                Flag {state.index + 1} of {state.questions.length}
-              </div>
-              <ProgressBar index={state.index} total={state.questions.length} />
-            </div>
-            <ScoreDisplay
-              score={state.score}
-              streak={state.streak}
-              timerEnabled={state.timerEnabled}
-              timeRemaining={state.timeRemaining}
-            />
-          </div>
-        )}
+        {!state.ended && <GameTopbar title={labelForCategory(config.categoryId)} state={state} />}
 
         <div className="play-area">
           {state.ended && state.result ? (
@@ -177,67 +141,15 @@ function GameSession({ categoryId, paidPool, params }) {
               }
             />
           ) : (
-            <div className="flag-card">
-              <FlagDisplay country={country} />
-
-              <div className="answer-zone">
-                {config.difficulty === 'easy' ? (
-                  <div className="mc-grid">
-                    {(state.currentOptions || []).map((opt) => (
-                      <AnswerOption
-                        key={opt.id}
-                        option={opt}
-                        answered={state.answered}
-                        isCorrectOption={state.answered && opt.id === state.lastAnswer?.countryId}
-                        isChosenWrong={
-                          state.answered &&
-                          !state.lastAnswer?.correct &&
-                          opt.id === state.lastAnswer?.chosenId
-                        }
-                        onSelect={(id) => {
-                          if (state.answered) return;
-                          submitAnswer(id);
-                        }}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <AnswerInput
-                    pool={pool}
-                    difficulty={config.difficulty}
-                    answered={state.answered}
-                    lastAnswer={state.lastAnswer}
-                    questionKey={questionKey}
-                    onSubmit={submitAnswer}
-                    onAdvance={advance}
-                  />
-                )}
-
-                <div className={`feedback-line${state.lastHint && !state.answered ? ' hint' : state.answered ? (state.lastAnswer?.correct ? ' correct' : ' wrong') : ''}`}>
-                  {state.answered
-                    ? state.lastAnswer?.correct
-                      ? `Correct — ${state.lastAnswer.countryName} (+${state.lastAnswer.gained})`
-                      : `Not quite. That's ${state.lastAnswer?.countryName}.`
-                    : state.lastHint?.type === 'text'
-                    ? state.lastHint.text
-                    : ''}
-                </div>
-
-                <div className="action-row">
-                  <div className="action-row-left">
-                    <Button variant="ghost" size="sm" disabled={state.answered || hintUsed} onClick={handleHint}>
-                      💡 Hint
-                    </Button>
-                    <Button variant="ghost" size="sm" disabled={!canSkip(state)} onClick={skip}>
-                      Skip
-                    </Button>
-                  </div>
-                  <Button variant="primary" disabled={!state.answered} onClick={advance}>
-                    Next flag →
-                  </Button>
-                </div>
-              </div>
-            </div>
+            <FlagCard
+              state={state}
+              country={country}
+              pool={pool}
+              submitAnswer={submitAnswer}
+              useHint={useHint}
+              skip={skip}
+              advance={advance}
+            />
           )}
         </div>
       </div>

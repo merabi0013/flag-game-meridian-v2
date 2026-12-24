@@ -104,6 +104,9 @@ export default function Home() {
               </svg>
               Start playing
             </a>
+            <Link to="/daily" className="btn btn-ghost">
+              Daily Challenge
+            </Link>
             <Link to="/profile" className="btn btn-ghost">
               View your stats
             </Link>

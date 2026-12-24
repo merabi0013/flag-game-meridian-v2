@@ -14,7 +14,7 @@ import { recordGuestGame } from '../utils/storage';
 import { authedFetch } from './useAuth';
 
 export function useGame(config, user) {
-  const [state, dispatch] = useReducer(gameReducer, config, createInitialState);
+  const [state, dispatch] = useReducer(gameReducer, config, (c) => c.resume || createInitialState(c));
   const savedRef = useRef(false);
 
   // Countdown timer — only runs while a timer was requested and the round

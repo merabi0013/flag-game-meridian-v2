@@ -40,7 +40,8 @@ export function createInitialState(config) {
 
   const requested = Number(config.questionCount) || pool.length;
   const questionCount = Math.max(1, Math.min(requested, pool.length));
-  const questions = shuffle(pool).slice(0, questionCount);
+  // `questions` is a pre-ordered list (the Daily Challenge); otherwise random.
+  const questions = config.questions || shuffle(pool).slice(0, questionCount);
   const timerEnabled = !!config.timerEnabled;
   const timeTotal = timerEnabled ? Math.round(config.timerMinutes * 60) : null;
 

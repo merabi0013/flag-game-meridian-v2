@@ -159,6 +159,22 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_multiplayer_host ON multiplayer_games(host_user_id);
 `);
 
+// --- Daily Challenge results (one per user per UTC day) ----------------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS daily_results (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    date TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    correct INTEGER NOT NULL,
+    best_streak INTEGER NOT NULL,
+    duration_seconds INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, date)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_daily_date ON daily_results(date);
+`);
+
 // Seed the initial registered categories if they don't already exist.
 // Price/enabled/premium all live in the database (admin-editable, see
 // routes/admin.js) precisely so none of it is hard-coded across the app
