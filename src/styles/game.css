@@ -210,3 +210,16 @@
 .lb-table td { padding: 9px 6px; border-top: 1px solid var(--line); }
 .lb-name { overflow-wrap: anywhere; }
 .lb-you td { background: rgba(207, 159, 69, 0.14); color: var(--brass-bright); }
+
+/* ---------- Atlas ---------- */
+.atlas-search { width: 100%; max-width: 420px; flex: none; }
+.atlas-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.atlas-filters .tab-btn { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+.atlas-heading { font-size: 1.15rem; margin: 26px 0 12px; }
+.atlas-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.atlas-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-content: start; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px; }
+.atlas-flag { width: 96px; height: 64px; display: flex; align-items: center; justify-content: center; }
+.atlas-flag img { max-width: 100%; max-height: 100%; }
+.atlas-card h3 { font-size: 1rem; margin: 0; }
+.atlas-year { font-family: var(--font-mono); font-size: 0.74rem; color: var(--brass-bright); }
+.atlas-card p { margin: 6px 0 0; font-size: 0.84rem; color: var(--parchment-dim); }

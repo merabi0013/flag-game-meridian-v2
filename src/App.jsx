@@ -16,6 +16,7 @@ import PurchaseConfirm from './screens/PurchaseConfirm';
 import MultiplayerSetup from './screens/MultiplayerSetup';
 import DailyChallenge from './screens/DailyChallenge';
 import Leaderboard from './screens/Leaderboard';
+import Atlas from './screens/Atlas';
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/game" element={<Game />} />
             <Route path="/daily" element={<DailyChallenge />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/atlas" element={<Atlas />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/admin" element={<AdminPanel />} />
             <Route path="/purchase/confirm" element={<PurchaseConfirm />} />
