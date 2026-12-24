@@ -8,23 +8,11 @@ import { useWarnBeforeUnload } from '../hooks/useWarnBeforeUnload';
 import FlagDisplay from '../components/FlagDisplay';
 import AnswerInput from '../components/AnswerInput';
 import Button from '../components/Button';
+import GameModeSelector from '../components/GameModeSelector';
+import DifficultySelector from '../components/DifficultySelector';
+import TimerToggle from '../components/TimerToggle';
 
 const FREE = allCategories().filter((c) => c.access === 'free');
-
-function Choice({ label, value, options, onChange }) {
-  return (
-    <div className="option-group">
-      <span className="option-label">{label}</span>
-      <div className="segmented">
-        {options.map(([id, text]) => (
-          <button key={id} type="button" className={value === id ? 'active' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // Kept for this tab, so refreshing an invite link doesn't ask for the name again.
 function savedName() {
@@ -54,17 +42,24 @@ function Entry({ lobby }) {
   const asked = params.get('category');
   const [categoryId, setCategory] = useState(FREE.some((c) => c.id === asked) ? asked : 'world');
   const [difficulty, setDifficulty] = useState(params.get('difficulty') || 'easy');
-  const [count, setCount] = useState(Number(params.get('count')) || 10);
-  const [seconds, setSeconds] = useState(20);
+  const [length, setLength] = useState(params.get('length') || '10');
+  const [customLength, setCustomLength] = useState(Number(params.get('custom')) || 1);
+  const [timerEnabled, setTimerEnabled] = useState(params.get('timer') === '1');
+  const [timerMinutes, setTimerMinutes] = useState(Number(params.get('minutes')) || 3);
   const busy = lobby.status === 'connecting';
   const ready = name.trim() && !busy && (tab === 'host' || code.length === CODE_LENGTH);
   const max = countriesForCategory(categoryId, ALL_COUNTRIES).length;
+
+  const count = length === 'all' ? max : Math.min(length === 'custom' ? customLength : Number(length), max);
 
   function submit(e) {
     e.preventDefault();
     if (!ready) return;
     rememberName(name);
-    if (tab === 'host') lobby.host(name, { categoryId, difficulty, count: Math.min(count, max), seconds });
+    if (tab === 'host') {
+      const minutes = Math.min(30, Math.max(0.5, timerMinutes));
+      lobby.host(name, { categoryId, difficulty, count, timerEnabled, timerMinutes: minutes });
+    }
     else lobby.join(code, name);
   }
 
@@ -72,7 +67,16 @@ function Entry({ lobby }) {
     <form className="panel" onSubmit={submit}>
       <h2>Online lobby</h2>
       <p className="panel-sub">Everyone plays on their own device.</p>
-      <Choice label="I want to" value={tab} onChange={setTab} options={[['join', 'Join a lobby'], ['host', 'Host a lobby']]} />
+      <div className="option-group">
+        <span className="option-label">I want to</span>
+        <div className="segmented">
+          {[['join', 'Join a lobby'], ['host', 'Host a lobby']].map(([id, text]) => (
+            <button key={id} type="button" className={tab === id ? 'active' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <label className="option-group lobby-field">
         <span className="option-label">Your name</span>
@@ -103,9 +107,15 @@ function Entry({ lobby }) {
               ))}
             </select>
           </label>
-          <Choice label="Difficulty" value={difficulty} onChange={setDifficulty} options={[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]} />
-          <Choice label="Flags" value={count} onChange={setCount} options={[...new Set([5, 10, 20, Math.min(count, max)])].sort((a, b) => a - b).map((n) => [n, String(n)])} />
-          <Choice label="Seconds per flag" value={seconds} onChange={setSeconds} options={[[10, '10'], [20, '20'], [30, '30']]} />
+          <GameModeSelector
+            length={length}
+            onLengthChange={setLength}
+            customLength={customLength}
+            onCustomLengthChange={setCustomLength}
+            maxAvailable={max}
+          />
+          <DifficultySelector difficulty={difficulty} onChange={setDifficulty} />
+          <TimerToggle enabled={timerEnabled} onToggle={setTimerEnabled} minutes={timerMinutes} onMinutesChange={setTimerMinutes} />
         </>
       )}
 
@@ -118,28 +128,51 @@ function Entry({ lobby }) {
 }
 
 function Players({ view, onKick, scores }) {
-  const sorted = scores ? [...view.players].sort((a, b) => b.score - a.score || b.correct - a.correct) : view.players;
+  const active = view.players.filter((p) => !p.spectator);
+  const watching = view.players.filter((p) => p.spectator);
+  if (scores) active.sort((a, b) => b.score - a.score || b.correct - a.correct);
+  const asking = view.phase === 'question';
+
+  function row(p, rank) {
+    return (
+      <li key={p.id} className={p.id === view.you ? 'me' : ''}>
+        <span className="lobby-name">
+          {rank ? `${rank}. ` : ''}
+          {p.name}
+          {p.id === view.you ? ' (you)' : ''}
+          {p.id === 'host' ? ' · host' : ''}
+          {!p.connected ? ' · disconnected' : ''}
+        </span>
+        {asking && !p.spectator && <span className="lobby-done">{p.answered ? '✓ done' : 'thinking…'}</span>}
+        {scores && !p.spectator && <b>{p.score}</b>}
+        {onKick && p.id !== view.you && (
+          <Button variant="ghost" size="sm" type="button" onClick={() => onKick(p.id)}>
+            Remove
+          </Button>
+        )}
+      </li>
+    );
+  }
+
   return (
-    <ol className="lobby-players">
-      {sorted.map((p, i) => (
-        <li key={p.id} className={p.id === view.you ? 'me' : ''}>
-          <span className="lobby-name">
-            {scores ? `${i + 1}. ` : ''}
-            {p.name}
-            {p.id === view.you ? ' (you)' : ''}
-            {p.id === 'host' ? ' · host' : ''}
-            {!p.connected ? ' · disconnected' : ''}
-          </span>
-          {view.phase === 'question' && p.answered && <span aria-label="answered">✓</span>}
-          {scores && <b>{p.score}</b>}
-          {onKick && p.id !== view.you && (
-            <Button variant="ghost" size="sm" type="button" onClick={() => onKick(p.id)}>
-              Remove
-            </Button>
-          )}
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="lobby-players">{active.map((p, i) => row(p, scores ? i + 1 : 0))}</ol>
+      {watching.length > 0 && (
+        <>
+          <span className="option-label">Spectators ({watching.length})</span>
+          <ul className="lobby-players">{watching.map((p) => row(p))}</ul>
+        </>
+      )}
+    </>
+  );
+}
+
+function RoleSwitch({ lobby }) {
+  const { spectating } = lobby.view;
+  return (
+    <Button variant="ghost" type="button" onClick={() => lobby.setSpectator(!spectating)}>
+      {spectating ? 'Join as a player' : 'Move to spectators'}
+    </Button>
   );
 }
 
@@ -167,7 +200,8 @@ function Waiting({ lobby }) {
       <div className="lobby-code">{code}</div>
       <p className="panel-sub lobby-link">{link}</p>
       <p className="panel-sub">
-        {labelForCategory(settings.categoryId)} · {settings.difficulty} · {settings.count} flags · {settings.seconds}s each
+        {labelForCategory(settings.categoryId)} · {settings.difficulty} · {settings.count} flags ·{' '}
+        {settings.timerEnabled ? `${settings.timerMinutes} min timer` : 'no timer'}
       </p>
       <Button variant="ghost" onClick={share}>Share invite link</Button>
       {copied && <p className="panel-sub lobby-link">{copied}</p>}
@@ -175,10 +209,11 @@ function Waiting({ lobby }) {
         Players {view.players.length}/{MAX_PLAYERS}
       </h3>
       <Players view={view} onKick={role === 'host' ? lobby.kick : null} />
+      <RoleSwitch lobby={lobby} />
       {role === 'host' ? (
         <>
-          <Button variant="primary" block disabled={view.players.length < 2} onClick={lobby.start}>
-            {view.players.length < 2 ? 'Waiting for players…' : 'Start game'}
+          <Button variant="primary" block disabled={!view.canStart} onClick={lobby.start}>
+            {view.canStart ? 'Start game' : 'Waiting for players…'}
           </Button>
           <p className="panel-sub">Keep this page open. Your device runs the game.</p>
         </>
@@ -189,20 +224,21 @@ function Waiting({ lobby }) {
   );
 }
 
+/** Seconds left in the round, or null when there is no timer. */
 function useCountdown(view) {
-  const [left, setLeft] = useState(0);
+  const [left, setLeft] = useState(null);
   useEffect(() => {
-    if (view.phase !== 'question') return undefined;
+    if (view.remainingMs === null) return setLeft(null);
     const end = Date.now() + view.remainingMs;
     const tick = () => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-    // Restarted only for a new question, not for every update about it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.phase, view.index]);
+  }, [view]);
   return left;
 }
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 function Question({ lobby }) {
   const { view, role } = lobby;
@@ -219,9 +255,19 @@ function Question({ lobby }) {
     lobby.submit(value);
   }
 
+  const { spectating } = view;
   let feedback = locked ? 'Answer sent. Waiting for the others…' : '';
-  if (shown) {
-    if (view.myAnswer?.correct) feedback = `Correct: ${view.answerName} (+${view.myAnswer.gained})`;
+  let tone = '';
+  if (spectating && !shown) {
+    if (view.myAnswer && 'correct' in view.myAnswer) {
+      feedback = view.myAnswer.correct ? 'Your private guess is right.' : 'Your private guess is wrong.';
+      tone = view.myAnswer.correct ? ' correct' : ' wrong';
+    } else feedback = locked ? 'Checking your guess…' : 'Spectating. Guess if you like; only you see it.';
+  }
+  if (spectating && shown && !view.myAnswer) feedback = `It was ${view.answerName}.`;
+  else if (shown) {
+    tone = view.myAnswer?.correct ? ' correct' : ' wrong';
+    if (view.myAnswer?.correct) feedback = `Correct: ${view.answerName}${spectating ? '' : ` (+${view.myAnswer.gained})`}`;
     else feedback = `${view.myAnswer ? 'Not quite' : "Time's up"}. That's ${view.answerName}.`;
   }
 
@@ -231,7 +277,7 @@ function Question({ lobby }) {
         <span>
           Flag {view.index + 1} of {view.total}
         </span>
-        <b>{shown ? '' : `${left}s`}</b>
+        <b>{left === null ? '' : clock(left)}</b>
       </div>
       <div className="flag-card">
         <FlagDisplay country={view.flag} />
@@ -263,13 +309,14 @@ function Question({ lobby }) {
               />
             )
           )}
-          <div className={`feedback-line${shown ? (view.myAnswer?.correct ? ' correct' : ' wrong') : ''}`} aria-live="polite">
+          <div className={`feedback-line${tone}`} aria-live="polite">
             {feedback}
           </div>
         </div>
       </div>
       <div className="panel">
         <Players view={view} scores />
+        <RoleSwitch lobby={lobby} />
         {role === 'host' && (
           <Button variant="primary" block onClick={shown ? lobby.next : lobby.reveal}>
             {!shown ? 'End question now' : view.index + 1 >= view.total ? 'Show final results' : 'Next flag →'}
@@ -315,6 +362,7 @@ export default function Lobby() {
               <div className="panel lobby-center">
                 <span className="eyebrow">Final results</span>
                 <Players view={view} scores />
+                <RoleSwitch lobby={lobby} />
                 {role === 'host' ? (
                   <Button variant="primary" block onClick={lobby.backToLobby}>Play again with this lobby</Button>
                 ) : (

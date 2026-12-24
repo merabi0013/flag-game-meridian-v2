@@ -237,5 +237,6 @@
 .lobby-players li { display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-top: 1px solid var(--line); }
 .lobby-players li.me { color: var(--brass-bright); }
 .lobby-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lobby-done { font-size: 0.78rem; color: var(--parchment-dim); white-space: nowrap; }
 .lobby-status { display: flex; justify-content: space-between; width: 100%; font-family: var(--font-mono); }
 .mc-option.chosen:disabled { opacity: 1; border-color: var(--brass); }

@@ -69,10 +69,11 @@ export default function Home() {
   function handlePlay() {
     if (isLobby) {
       // Joining needs no category, so the lobby opens with or without one.
-      const lobbyParams = new URLSearchParams({ difficulty });
+      const lobbyParams = new URLSearchParams({ difficulty, timer: timerEnabled ? '1' : '0', minutes: String(timerMinutes) });
       if (categoryId && !selectedIsPaid) {
         lobbyParams.set('category', categoryId);
-        lobbyParams.set('count', String(effectiveCount));
+        lobbyParams.set('length', length);
+        lobbyParams.set('custom', String(customLength));
       }
       navigate(`/lobby?${lobbyParams.toString()}`);
       return;

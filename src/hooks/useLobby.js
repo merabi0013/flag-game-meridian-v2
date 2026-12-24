@@ -80,6 +80,8 @@ export function useLobby() {
         onMessage(id, msg) {
           if (msg?.type === 'answer' && msg.index === game.current.index) {
             update((s) => rules.answer(s, id, msg.value, Date.now()));
+          } else if (msg?.type === 'role') {
+            update((s) => rules.setSpectator(s, id, msg.spectator));
           }
         },
         onDrop(id) {
@@ -144,10 +146,11 @@ export function useLobby() {
     [leave]
   );
 
-  // Host clock: close the question when time runs out.
+  // Host clock: finish the round when the timer runs out.
   useEffect(() => {
-    if (role !== 'host' || view?.phase !== 'question') return undefined;
-    const id = setTimeout(() => update(rules.reveal), game.current.deadline - Date.now() + 100);
+    const running = view?.phase === 'question' || view?.phase === 'reveal';
+    if (role !== 'host' || !running || game.current.endsAt === null) return undefined;
+    const id = setTimeout(() => update((s) => rules.expire(s, Date.now())), game.current.endsAt - Date.now() + 50);
     return () => clearTimeout(id);
   }, [role, view?.phase, view?.index, update]);
 
@@ -167,6 +170,10 @@ export function useLobby() {
     kick(id) {
       net.current?.kick(id);
       update((s) => rules.remove(s, id));
+    },
+    setSpectator(spectator) {
+      if (role === 'host') update((s) => rules.setSpectator(s, HOST_ID, spectator));
+      else net.current?.send({ type: 'role', spectator });
     },
     submit(value) {
       if (role === 'host') update((s) => rules.answer(s, HOST_ID, value, Date.now()));

@@ -164,6 +164,12 @@ PeerJS connects the devices, using its free public server for the
 introduction. To use your own PeerServer, set `VITE_PEER_HOST`,
 `VITE_PEER_PORT` and `VITE_PEER_PATH`.
 
+The host sets up a lobby like a Solo game: 10, 20, All or a custom number of
+flags, difficulty, and an optional timer in minutes for the whole round.
+Anyone, the host included, can move to **spectators** and back. Spectators see
+who has finished each flag and every player's score, and can guess privately
+without affecting the game.
+
 ### Limitations
 
 - **GitHub Pages does not run the game.** It only serves the website and room
