@@ -27,7 +27,7 @@ export function cleanCode(raw) {
 }
 
 export function createLobby(settings) {
-  return { phase: 'waiting', settings, players: [], questions: [], index: 0, options: null, askedAt: 0, endsAt: null };
+  return { phase: 'waiting', settings, players: [], questions: [], index: 0, options: null, askedAt: 0, flagEndsAt: null, endsAt: null };
 }
 
 function uniqueName(players, raw) {
@@ -74,6 +74,7 @@ function ask(state, index, allCountries, now) {
     phase: 'question',
     index,
     askedAt: now,
+    flagEndsAt: state.settings.seconds ? now + state.settings.seconds * 1000 : null, // 0 means none
     options: state.settings.difficulty === 'easy' ? buildMcOptions(pool, state.questions[index], allCountries) : null,
     players: state.players.map((p) => ({ ...p, answer: null })),
   };
@@ -92,10 +93,21 @@ export function start(state, allCountries, now) {
 
 const timeIsUp = (state, now) => state.endsAt !== null && now >= state.endsAt;
 
-/** Ends the round once the timer has run out. */
+const flagTimeIsUp = (state, now) => state.flagEndsAt !== null && now >= state.flagEndsAt;
+
+/** When the host's clock next has something to do, or null if nothing is timed. */
+export function nextDeadline(state) {
+  const times = [];
+  if ((state.phase === 'question' || state.phase === 'reveal') && state.endsAt !== null) times.push(state.endsAt);
+  if (state.phase === 'question' && state.flagEndsAt !== null) times.push(state.flagEndsAt);
+  return times.length ? Math.min(...times) : null;
+}
+
+/** Ends the round, or just the current flag, once its time has run out. */
 export function expire(state, now) {
   const running = state.phase === 'question' || state.phase === 'reveal';
-  return running && timeIsUp(state, now) ? { ...state, phase: 'finished' } : state;
+  if (running && timeIsUp(state, now)) return { ...state, phase: 'finished' };
+  return flagTimeIsUp(state, now) ? reveal(state) : state;
 }
 
 /**
@@ -104,7 +116,7 @@ export function expire(state, now) {
  */
 export function answer(state, id, value, now) {
   const player = state.players.find((p) => p.id === id);
-  if (state.phase !== 'question' || !player || player.answer || timeIsUp(state, now)) return state;
+  if (state.phase !== 'question' || !player || player.answer || timeIsUp(state, now) || flagTimeIsUp(state, now)) return state;
   const { difficulty } = state.settings;
   const country = state.questions[state.index];
   const correct = difficulty === 'easy' ? value === country.id : isCorrectText(country, String(value), difficulty);
@@ -170,6 +182,8 @@ export function viewFor(state, id, now) {
     answerName: state.phase === 'reveal' ? country.name : null,
     options: state.options && state.options.map((c) => ({ id: c.id, name: c.name })),
     // Players learn the outcome at the reveal; a spectator's private guess is marked at once.
+    flagRemainingMs:
+      state.phase === 'question' && state.flagEndsAt !== null ? Math.max(0, state.flagEndsAt - now) : null,
     myAnswer: me?.answer ? (state.phase === 'reveal' || me.spectator ? me.answer : { sent: true }) : null,
     spectating: !!me?.spectator,
     canStart: canStart(state),

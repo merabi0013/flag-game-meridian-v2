@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { countriesForCategory, labelForCategory, isPaidCategory } from '../utils/categories';
+import { allCategories, countriesForCategory, labelForCategory, isPaidCategory } from '../utils/categories';
 import { ALL_COUNTRIES } from '../data/countries';
 import { useAuthContext } from '../context/AuthContext';
 import { usePaidAccess } from '../hooks/usePaidAccess';
@@ -14,9 +14,17 @@ import TimerToggle from '../components/TimerToggle';
 import Button from '../components/Button';
 import PurchaseModal from '../components/PurchaseModal';
 
+const SET_COUNT = allCategories().filter((c) => c.access === 'free' && c.id !== 'world').length;
+
+const DIFFICULTY_HELP = {
+  easy: 'Pick the answer from four choices.',
+  normal: 'Type the name. Suggestions appear and small typos are accepted.',
+  hard: 'Type the name with no suggestions. Only a tiny typo is accepted.',
+};
+
 export default function Home() {
   const navigate = useNavigate();
-  const { user } = useAuthContext();
+  const { user, backendReachable } = useAuthContext();
   const { paidCategories } = usePaidAccess(user);
 
   const [tab, setTab] = useState('continent');
@@ -93,6 +101,13 @@ export default function Home() {
     }
   }
 
+  // The mode cards choose the style, then take the player to the setup below.
+  function setUp(mode) {
+    setGameMode(mode);
+    setMultiplayerStyle('toss');
+    document.getElementById('setup')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
   const purchaseCategory = purchaseCategoryId ? paidCategories[purchaseCategoryId] : null;
 
   return (
@@ -102,52 +117,86 @@ export default function Home() {
         <div className="container">
           <span className="eyebrow hero-kicker">World flag atlas</span>
           <h1>
-            Chart the world,
+            Learn the world,
             <br />
             one flag at a time.
           </h1>
           <p className="hero-sub">
-            Pick a continent, a region, or the whole world, and see how many flags you can place correctly. Play
-            instantly as a guest, or sign in to keep score across sessions.
+            Guess flags on your own, take today's challenge, or play with friends. It's free to play and you don't need
+            an account.
           </p>
           <div className="hero-actions">
-            <a href="#setup" className="btn btn-primary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5v14l11-7z" />
-              </svg>
-              Start playing
+            <a href="#modes" className="btn btn-primary">
+              Choose how to play
             </a>
             <Link to="/daily" className="btn btn-ghost">
-              Daily Challenge
-            </Link>
-            <Link to="/profile" className="btn btn-ghost">
-              View your stats
+              Today's challenge
             </Link>
           </div>
           <div className="hero-stat-strip">
             <div className="hero-stat">
               <b>{ALL_COUNTRIES.length}</b>
-              <span>Flags in the atlas</span>
+              <span>Flags</span>
             </div>
             <div className="hero-stat">
-              <b>18</b>
-              <span>Regions &amp; continents</span>
+              <b>{SET_COUNT}</b>
+              <span>Continent &amp; region sets</span>
             </div>
             <div className="hero-stat">
               <b>3</b>
-              <span>Difficulty modes</span>
+              <span>Difficulty levels</span>
             </div>
           </div>
         </div>
       </header>
 
       <main>
+        <section className="modes" id="modes">
+          <div className="container">
+            <h2>Ways to play</h2>
+            <div className="mode-grid">
+              <button type="button" className="mode-card" onClick={() => setUp('solo')}>
+                <h3>Solo</h3>
+                <p>Practise any set of flags at your own pace, with an optional timer.</p>
+                <span>Set up a game →</span>
+              </button>
+              <Link to="/daily" className="mode-card">
+                <h3>Daily Challenge</h3>
+                <p>10 flags, the same for everyone. One try a day, and keep your streak going.</p>
+                <span>Play today →</span>
+              </Link>
+              <Link to="/lobby" className="mode-card">
+                <h3>Online Lobby</h3>
+                <p>Up to 16 people, each on their own device. Share a code or link, play or spectate.</p>
+                <span>Host or join →</span>
+              </Link>
+              {FEATURE_FLAGS.multiplayer && (
+                <button type="button" className="mode-card" onClick={() => setUp('multiplayer')}>
+                  <h3>Toss and Play</h3>
+                  <p>Friends in the same room take turns on one device.</p>
+                  <span>Set up a game →</span>
+                </button>
+              )}
+              <Link to="/atlas" className="mode-card">
+                <h3>Atlas</h3>
+                <p>Browse every flag and read a short history of it. Good for studying.</p>
+                <span>Open the atlas →</span>
+              </Link>
+              <Link to="/leaderboard" className="mode-card">
+                <h3>Leaderboard</h3>
+                <p>Daily Challenge results: yours, and everyone's when online scores are available.</p>
+                <span>See scores →</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
         <section className="setup" id="setup">
           <div className="container">
             <div className="setup-grid">
               <div className="panel">
-                <h2>Choose a category</h2>
-                <p className="panel-sub">Continents, hand-picked regions, or every flag in the atlas.</p>
+                <h2>1. Choose your flags</h2>
+                <p className="panel-sub">A continent, a region, or the whole world.</p>
                 <CategoryGrid
                   allCountries={ALL_COUNTRIES}
                   tab={tab}
@@ -161,8 +210,15 @@ export default function Home() {
               </div>
 
               <div className="panel">
-                <h2>Game setup</h2>
-                <p className="panel-sub">Fine-tune how you want to play.</p>
+                <h2>2. Set up the game</h2>
+                <p className="panel-sub">For Solo, Toss and Play, or a new Lobby.</p>
+
+                {FEATURE_FLAGS.multiplayer && <GameModeToggle
+                    mode={gameMode}
+                    onChange={setGameMode}
+                    style={multiplayerStyle}
+                    onStyleChange={setMultiplayerStyle}
+                  />}
 
                 <GameModeSelector
                   length={length}
@@ -173,13 +229,7 @@ export default function Home() {
                 />
 
                 <DifficultySelector difficulty={difficulty} onChange={setDifficulty} />
-
-                {FEATURE_FLAGS.multiplayer && <GameModeToggle
-                    mode={gameMode}
-                    onChange={setGameMode}
-                    style={multiplayerStyle}
-                    onStyleChange={setMultiplayerStyle}
-                  />}
+                <p className="difficulty-help">{DIFFICULTY_HELP[difficulty]}</p>
 
                 <TimerToggle
                   enabled={timerEnabled}
@@ -223,21 +273,26 @@ export default function Home() {
 
         <section className="how-it-works">
           <div className="container">
+            <h2>Good to know</h2>
             <div className="hiw-grid">
               <div className="hiw-card">
-                <span className="step-num">01</span>
-                <h3>Pick your ground</h3>
-                <p>Continents, regions like the Caribbean or Southeast Asia, or the full World atlas.</p>
+                <h3>Scoring</h3>
+                <p>
+                  100 points for a correct answer, plus a bonus of up to 50 for a streak. A hint costs 25. The Online
+                  Lobby also rewards speed.
+                </p>
               </div>
               <div className="hiw-card">
-                <span className="step-num">02</span>
-                <h3>Answer your way</h3>
-                <p>Multiple choice on Easy, a forgiving autocomplete on Normal, or blank text entry on Hard.</p>
+                <h3>Stuck on a flag?</h3>
+                <p>In Solo and the Daily Challenge, use a hint, or skip and the flag comes back later.</p>
               </div>
               <div className="hiw-card">
-                <span className="step-num">03</span>
-                <h3>Track your progress</h3>
-                <p>Guest stats live in this browser. Sign in with Google or Discord to keep them anywhere.</p>
+                <h3>Your progress</h3>
+                <p>
+                  Solo and Daily results are saved in this browser.
+                  {backendReachable ? ' Sign in with Google or Discord to keep them across devices.' : ''}
+                </p>
+                <Link to="/profile">View your stats</Link>
               </div>
             </div>
           </div>

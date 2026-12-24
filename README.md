@@ -165,7 +165,8 @@ introduction. To use your own PeerServer, set `VITE_PEER_HOST`,
 `VITE_PEER_PORT` and `VITE_PEER_PATH`.
 
 The host sets up a lobby like a Solo game: 10, 20, All or a custom number of
-flags, difficulty, and an optional timer in minutes for the whole round.
+flags, difficulty, an optional time limit per flag (none, 10, 20, 30 or custom seconds) and an
+optional timer in minutes for the whole round.
 Anyone, the host included, can move to **spectators** and back. Spectators see
 who has finished each flag and every player's score, and can guess privately
 without affecting the game.

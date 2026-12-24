@@ -92,4 +92,18 @@ describe('lobby rules', () => {
     expect(L.expire(s, 59999).phase).toBe('question');
     expect(L.expire(s, 60000).phase).toBe('finished');
   });
+
+  it('closes a flag when its own timer ends, and never when set to none', () => {
+    let s = L.createLobby({ ...settings, seconds: 10 });
+    s = L.join(s, 'host', 'Ana').state;
+    s = L.join(s, 'b', 'Bo').state;
+    s = L.start(s, ALL_COUNTRIES, 0);
+    expect(L.nextDeadline(s)).toBe(10000);
+    expect(L.answer(s, 'b', s.questions[0].name, 10000)).toBe(s);
+    expect(L.expire(s, 9999).phase).toBe('question');
+    expect(L.expire(s, 10000).phase).toBe('reveal');
+    const untimed = started();
+    expect(L.nextDeadline(untimed)).toBeNull();
+    expect(L.expire(untimed, 1e9).phase).toBe('question');
+  });
 });

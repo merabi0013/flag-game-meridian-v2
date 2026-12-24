@@ -46,6 +46,8 @@ function Entry({ lobby }) {
   const [customLength, setCustomLength] = useState(Number(params.get('custom')) || 1);
   const [timerEnabled, setTimerEnabled] = useState(params.get('timer') === '1');
   const [timerMinutes, setTimerMinutes] = useState(Number(params.get('minutes')) || 3);
+  const [perFlag, setPerFlag] = useState('0');
+  const [customSeconds, setCustomSeconds] = useState(15);
   const busy = lobby.status === 'connecting';
   const ready = name.trim() && !busy && (tab === 'host' || code.length === CODE_LENGTH);
   const max = countriesForCategory(categoryId, ALL_COUNTRIES).length;
@@ -58,7 +60,8 @@ function Entry({ lobby }) {
     rememberName(name);
     if (tab === 'host') {
       const minutes = Math.min(30, Math.max(0.5, timerMinutes));
-      lobby.host(name, { categoryId, difficulty, count, timerEnabled, timerMinutes: minutes });
+      const seconds = perFlag === 'custom' ? Math.min(120, Math.max(5, Math.round(customSeconds) || 15)) : Number(perFlag);
+      lobby.host(name, { categoryId, difficulty, count, seconds, timerEnabled, timerMinutes: minutes });
     }
     else lobby.join(code, name);
   }
@@ -115,6 +118,23 @@ function Entry({ lobby }) {
             maxAvailable={max}
           />
           <DifficultySelector difficulty={difficulty} onChange={setDifficulty} />
+          <div className="option-group">
+            <span className="option-label">Seconds per flag</span>
+            <div className="segmented">
+              {[['0', 'None'], ['10', '10'], ['20', '20'], ['30', '30'], ['custom', 'Custom']].map(([id, text]) => (
+                <button key={id} type="button" className={perFlag === id ? 'active' : ''} aria-pressed={perFlag === id} onClick={() => setPerFlag(id)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+            {perFlag === 'custom' && (
+              <div className="inline-number-row">
+                <input type="number" min={5} max={120} value={customSeconds} aria-label="Seconds per flag" onChange={(e) => setCustomSeconds(e.target.value)} />
+                <span className="option-label" style={{ margin: 0 }}>seconds (5–120)</span>
+              </div>
+            )}
+          </div>
+          <span className="option-label">Whole round</span>
           <TimerToggle enabled={timerEnabled} onToggle={setTimerEnabled} minutes={timerMinutes} onMinutesChange={setTimerMinutes} />
         </>
       )}
@@ -201,7 +221,8 @@ function Waiting({ lobby }) {
       <p className="panel-sub lobby-link">{link}</p>
       <p className="panel-sub">
         {labelForCategory(settings.categoryId)} · {settings.difficulty} · {settings.count} flags ·{' '}
-        {settings.timerEnabled ? `${settings.timerMinutes} min timer` : 'no timer'}
+        {settings.seconds ? `${settings.seconds}s per flag` : 'no flag timer'} ·{' '}
+        {settings.timerEnabled ? `${settings.timerMinutes} min round` : 'no round timer'}
       </p>
       <Button variant="ghost" onClick={share}>Share invite link</Button>
       {copied && <p className="panel-sub lobby-link">{copied}</p>}
@@ -224,17 +245,17 @@ function Waiting({ lobby }) {
   );
 }
 
-/** Seconds left in the round, or null when there is no timer. */
-function useCountdown(view) {
+/** Whole seconds left of `ms` (from the latest view), or null when not timed. */
+function useCountdown(view, ms) {
   const [left, setLeft] = useState(null);
   useEffect(() => {
-    if (view.remainingMs === null) return setLeft(null);
-    const end = Date.now() + view.remainingMs;
+    if (ms === null) return setLeft(null);
+    const end = Date.now() + ms;
     const tick = () => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [view]);
+  }, [view, ms]);
   return left;
 }
 
@@ -242,7 +263,8 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 function Question({ lobby }) {
   const { view, role } = lobby;
-  const left = useCountdown(view);
+  const left = useCountdown(view, view.remainingMs);
+  const flagLeft = useCountdown(view, view.flagRemainingMs);
   const [sent, setSent] = useState({ index: -1, value: null });
   const shown = view.phase === 'reveal';
   const chosen = sent.index === view.index ? sent.value : null;
@@ -277,7 +299,10 @@ function Question({ lobby }) {
         <span>
           Flag {view.index + 1} of {view.total}
         </span>
-        <b>{left === null ? '' : clock(left)}</b>
+        <b>
+          {flagLeft === null || shown ? '' : `${flagLeft}s`}
+          {left === null ? '' : ` · round ${clock(left)}`}
+        </b>
       </div>
       <div className="flag-card">
         <FlagDisplay country={view.flag} />

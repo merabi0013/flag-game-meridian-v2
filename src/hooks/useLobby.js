@@ -146,13 +146,14 @@ export function useLobby() {
     [leave]
   );
 
-  // Host clock: finish the round when the timer runs out.
+  // Host clock: close the flag or finish the round when its timer runs out.
   useEffect(() => {
-    const running = view?.phase === 'question' || view?.phase === 'reveal';
-    if (role !== 'host' || !running || game.current.endsAt === null) return undefined;
-    const id = setTimeout(() => update((s) => rules.expire(s, Date.now())), game.current.endsAt - Date.now() + 50);
+    if (role !== 'host' || !view) return undefined;
+    const deadline = rules.nextDeadline(game.current);
+    if (deadline === null) return undefined;
+    const id = setTimeout(() => update((s) => rules.expire(s, Date.now())), deadline - Date.now() + 50);
     return () => clearTimeout(id);
-  }, [role, view?.phase, view?.index, update]);
+  }, [role, view, update]);
 
   return {
     view,

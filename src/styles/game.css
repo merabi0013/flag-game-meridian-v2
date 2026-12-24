@@ -240,3 +240,15 @@
 .lobby-done { font-size: 0.78rem; color: var(--parchment-dim); white-space: nowrap; }
 .lobby-status { display: flex; justify-content: space-between; width: 100%; font-family: var(--font-mono); }
 .mc-option.chosen:disabled { opacity: 1; border-color: var(--brass); }
+
+/* ---------- Home: ways to play ---------- */
+.modes { padding: 8px 0 36px; }
+.modes h2, .how-it-works h2 { font-size: 1.35rem; margin-bottom: 16px; }
+.mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.mode-card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; text-decoration: none; font: inherit; color: inherit; cursor: pointer; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 18px; }
+.mode-card:hover, .mode-card:focus-visible { border-color: var(--brass); }
+.mode-card h3 { font-size: 1.1rem; margin: 0 0 6px; }
+.mode-card p { margin: 0 0 12px; flex: 1; font-size: 0.9rem; color: var(--parchment-dim); }
+.mode-card span { font-size: 0.85rem; font-weight: 600; color: var(--brass-bright); }
+.difficulty-help { margin: -10px 0 18px; font-size: 0.82rem; color: var(--parchment-dim); }
+.hero h1 { max-width: 20ch; line-height: 1.12; }
