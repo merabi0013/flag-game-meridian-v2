@@ -159,12 +159,23 @@ version's README still applies unchanged — the backend didn't change.
 
 Multiplayer has two styles: **Toss and Play** (one shared device) and
 **Lobby** (`/lobby`, one device each, up to 16). The host gets an `XX-XXXX`
-letter code and an invite link, `/multiplayer/XX-XXXX`. It needs no backend: PeerJS connects the devices,
-using its free public server for the introduction. The host's device runs the
-game, so the lobby ends if the host closes the page. The public server has no
-uptime guarantee, and some restrictive networks block device-to-device
-connections. To use your own PeerServer, set `VITE_PEER_HOST`,
+letter code and an invite link, `/multiplayer/XX-XXXX`. It needs no backend:
+PeerJS connects the devices, using its free public server for the
+introduction. To use your own PeerServer, set `VITE_PEER_HOST`,
 `VITE_PEER_PORT` and `VITE_PEER_PATH`.
+
+### Limitations
+
+- **GitHub Pages does not run the game.** It only serves the website and room
+  links. The browser of the player who created the lobby runs the game.
+- **The host must keep the page open.** Closing or refreshing it ends the
+  lobby. Locking the phone or switching apps for long may disconnect players.
+- A lobby that survives the host leaving would need a separate server or
+  database.
+- The public PeerJS server has no uptime guarantee, and some restrictive
+  networks block device-to-device connections.
+- Lobbies use the free categories only.
+- A player who knows how to inspect the browser can work out answers.
 
 ## Deploying to GitHub Pages
 
