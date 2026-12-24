@@ -155,6 +155,17 @@ version's README still applies unchanged — the backend didn't change.
 - Scores are computed in the browser. The server rejects impossible values,
   but a determined player can still cheat.
 
+## Online lobby
+
+Multiplayer has two styles: **Toss and Play** (one shared device) and
+**Lobby** (`/lobby`, one device each, up to 16). The host gets an `XX-XXXX`
+letter code and an invite link, `/multiplayer/XX-XXXX`. It needs no backend: PeerJS connects the devices,
+using its free public server for the introduction. The host's device runs the
+game, so the lobby ends if the host closes the page. The public server has no
+uptime guarantee, and some restrictive networks block device-to-device
+connections. To use your own PeerServer, set `VITE_PEER_HOST`,
+`VITE_PEER_PORT` and `VITE_PEER_PATH`.
+
 ## Deploying to GitHub Pages
 
 The frontend (this repo, minus `server/`) can be built and published as a

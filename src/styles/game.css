@@ -223,3 +223,19 @@
 .atlas-card h3 { font-size: 1rem; margin: 0; }
 .atlas-year { font-family: var(--font-mono); font-size: 0.74rem; color: var(--brass-bright); }
 .atlas-card p { margin: 6px 0 0; font-size: 0.84rem; color: var(--parchment-dim); }
+
+/* ---------- Online lobby ---------- */
+.multiplayer-style { margin-top: 8px; }
+.lobby-field { display: flex; flex-direction: column; }
+.lobby-field .answer-input { flex: none; width: 100%; }
+.lobby-code-input { font-family: var(--font-mono); letter-spacing: 0.3em; text-transform: uppercase; }
+.lobby-center { text-align: center; }
+.lobby-code { font-family: var(--font-mono); font-size: clamp(1.9rem, 10vw, 2.8rem); letter-spacing: 0.12em; white-space: nowrap; color: var(--brass-bright); user-select: all; }
+.lobby-link { overflow-wrap: anywhere; user-select: all; }
+.lobby-error { color: var(--rust-bright); }
+.lobby-players { list-style: none; padding: 0; margin: 12px 0; text-align: left; }
+.lobby-players li { display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-top: 1px solid var(--line); }
+.lobby-players li.me { color: var(--brass-bright); }
+.lobby-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lobby-status { display: flex; justify-content: space-between; width: 100%; font-family: var(--font-mono); }
+.mc-option.chosen:disabled { opacity: 1; border-color: var(--brass); }

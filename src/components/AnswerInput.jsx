@@ -77,7 +77,7 @@ export default function AnswerInput({ pool, difficulty, answered, lastAnswer, qu
     }
   }
 
-  const stateClass = answered ? (lastAnswer?.correct ? ' state-correct' : ' state-wrong') : '';
+  const stateClass = answered && lastAnswer ? (lastAnswer?.correct ? ' state-correct' : ' state-wrong') : '';
 
   return (
     <div style={{ position: 'relative' }}>

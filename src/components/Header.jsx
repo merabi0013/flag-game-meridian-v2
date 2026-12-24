@@ -80,6 +80,7 @@ export default function Header() {
         <div className="nav-links">
           <Link to="/">Play</Link>
           <Link to="/daily">Daily</Link>
+          <Link to="/lobby">Lobby</Link>
           <Link to="/leaderboard">Leaderboard</Link>
           <Link to="/atlas">Atlas</Link>
           <Link to="/profile">Profile</Link>
@@ -165,6 +166,7 @@ export default function Header() {
       <div ref={mobileNavRef} className={`mobile-nav-panel${mobileNavOpen ? ' open' : ''}`}>
         <Link to="/" onClick={() => setMobileNavOpen(false)}>Play</Link>
         <Link to="/daily" onClick={() => setMobileNavOpen(false)}>Daily Challenge</Link>
+        <Link to="/lobby" onClick={() => setMobileNavOpen(false)}>Online Lobby</Link>
         <Link to="/leaderboard" onClick={() => setMobileNavOpen(false)}>Leaderboard</Link>
         <Link to="/atlas" onClick={() => setMobileNavOpen(false)}>Atlas</Link>
         <Link to="/profile" onClick={() => setMobileNavOpen(false)}>Profile</Link>

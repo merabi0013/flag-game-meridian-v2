@@ -17,6 +17,7 @@ import MultiplayerSetup from './screens/MultiplayerSetup';
 import DailyChallenge from './screens/DailyChallenge';
 import Leaderboard from './screens/Leaderboard';
 import Atlas from './screens/Atlas';
+import Lobby from './screens/Lobby';
 
 export default function App() {
   return (
@@ -30,6 +31,10 @@ export default function App() {
             <Route path="/daily" element={<DailyChallenge />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/atlas" element={<Atlas />} />
+            <Route path="/lobby" element={<Lobby />} />
+            <Route path="/multiplayer/:code" element={<Lobby />} />
+            {/* The spelling used in shared links works too. */}
+            <Route path="/multiplier/:code" element={<Lobby />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/admin" element={<AdminPanel />} />
             <Route path="/purchase/confirm" element={<PurchaseConfirm />} />

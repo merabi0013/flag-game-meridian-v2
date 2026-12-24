@@ -27,6 +27,8 @@ export default function Home() {
   const [timerEnabled, setTimerEnabled] = useState(false);
   const [timerMinutes, setTimerMinutes] = useState(3);
   const [gameMode, setGameMode] = useState('solo');
+  const [multiplayerStyle, setMultiplayerStyle] = useState('toss');
+  const isLobby = gameMode === 'multiplayer' && multiplayerStyle === 'lobby';
   const [purchaseCategoryId, setPurchaseCategoryId] = useState(null);
 
   const selectedIsPaid = categoryId ? isPaidCategory(categoryId) : false;
@@ -65,6 +67,16 @@ export default function Home() {
   }
 
   function handlePlay() {
+    if (isLobby) {
+      // Joining needs no category, so the lobby opens with or without one.
+      const lobbyParams = new URLSearchParams({ difficulty });
+      if (categoryId && !selectedIsPaid) {
+        lobbyParams.set('category', categoryId);
+        lobbyParams.set('count', String(effectiveCount));
+      }
+      navigate(`/lobby?${lobbyParams.toString()}`);
+      return;
+    }
     if (!categoryId || (selectedIsPaid && !canPlaySelectedPaid)) return;
     const params = new URLSearchParams({
       category: categoryId,
@@ -161,7 +173,12 @@ export default function Home() {
 
                 <DifficultySelector difficulty={difficulty} onChange={setDifficulty} />
 
-                {FEATURE_FLAGS.multiplayer && <GameModeToggle mode={gameMode} onChange={setGameMode} />}
+                {FEATURE_FLAGS.multiplayer && <GameModeToggle
+                    mode={gameMode}
+                    onChange={setGameMode}
+                    style={multiplayerStyle}
+                    onStyleChange={setMultiplayerStyle}
+                  />}
 
                 <TimerToggle
                   enabled={timerEnabled}
@@ -175,10 +192,12 @@ export default function Home() {
                     variant="primary"
                     block
                     className="play-cta"
-                    disabled={!categoryId || (selectedIsPaid && !canPlaySelectedPaid) || !categoryCount}
+                    disabled={!isLobby && (!categoryId || (selectedIsPaid && !canPlaySelectedPaid) || !categoryCount)}
                     onClick={handlePlay}
                   >
-                    {!categoryId
+                    {isLobby
+                      ? 'Create or join a lobby'
+                      : !categoryId
                       ? 'Select a category to play'
                       : selectedIsPaid && !canPlaySelectedPaid
                       ? 'Purchase this category to play'
