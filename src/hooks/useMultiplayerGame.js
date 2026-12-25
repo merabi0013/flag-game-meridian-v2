@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { multiplayerReducer, createMultiplayerInitialState, currentCountry, currentPlayer } from '../utils/multiplayerLogic';
 import { recordGuestMultiplayerGame } from '../utils/multiplayerStorage';
-import { authedFetch } from './useAuth';
+import { saveMultiplayerGame } from '../utils/historyApi';
 import { useLearningMode } from './useLearningMode';
 
 export function useMultiplayerGame(config, user) {
@@ -29,18 +29,12 @@ export function useMultiplayerGame(config, user) {
   // Guests keep their result on-device only; an authenticated host's
   // result is also sent to the backend as their permanent history. The
   // other players never need accounts -- their names are just part of
-  // the host's record (see server/routes/multiplayer.js).
+  // the host's record (see supabase/schema.sql).
   useEffect(() => {
     if (!state.ended || !state.result || savedRef.current) return;
     savedRef.current = true;
     recordGuestMultiplayerGame(state.result);
-    if (user) {
-      authedFetch('/api/multiplayer-games', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(state.result),
-      });
-    }
+    if (user) saveMultiplayerGame(state.result);
   }, [state.ended, state.result, user]);
 
   const actions = useMemo(

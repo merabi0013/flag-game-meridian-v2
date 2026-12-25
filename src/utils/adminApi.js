@@ -1,15 +1,8 @@
 /**
- * adminApi.js
- * -----------------------------------------------------------------------
- * Thin fetch wrappers for the admin API. These carry no authorization
- * logic of their own — every one of them can fail with 401/403, and
- * every caller (see screens/AdminPanel.jsx) treats that as "show the
- * access-denied view", not as a bug. The real gate is server-side (see
- * server/middleware/requireAdmin.js); nothing here decides who's an
- * admin.
- * -----------------------------------------------------------------------
+ * Admin calls. Nothing here decides who is an admin: every database function
+ * checks that itself (see supabase/schema.sql).
  */
-import { authedFetch } from '../hooks/useAuth';
+import { getSupabase } from './supabase';
 
 export class AdminApiError extends Error {
   constructor(message, status) {
@@ -18,44 +11,17 @@ export class AdminApiError extends Error {
   }
 }
 
-async function adminFetch(path, options) {
-  const res = await authedFetch(`/api/admin${path}`, options);
-  if (!res) throw new AdminApiError('Could not reach the server.', 0);
-
-  let body = null;
-  try {
-    body = await res.json();
-  } catch {
-    // no body
-  }
-
-  if (!res.ok) {
-    throw new AdminApiError((body && body.error) || `Request failed (${res.status})`, res.status);
-  }
-  return body;
+async function call(name, args) {
+  const supabase = await getSupabase();
+  if (!supabase) throw new AdminApiError('No server configured.', 0);
+  const { data, error, status } = await supabase.rpc(name, args);
+  if (error) throw new AdminApiError(error.message, error.code === '42501' ? 403 : status);
+  return data;
 }
 
-export function fetchOverview() {
-  return adminFetch('/overview');
-}
-
-export function fetchUsers({ search = '', page = 1, pageSize = 20 } = {}) {
-  const params = new URLSearchParams({ search, page: String(page), pageSize: String(pageSize) });
-  return adminFetch(`/users?${params.toString()}`);
-}
-
-export function setUserStatus(id, status) {
-  return adminFetch(`/users/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status }),
-  });
-}
-
-export function deleteUser(id) {
-  return adminFetch(`/users/${encodeURIComponent(id)}`, { method: 'DELETE' });
-}
-
-export function fetchAuditLog(limit = 25) {
-  return adminFetch(`/audit-log?limit=${limit}`);
-}
+export const fetchOverview = () => call('admin_overview');
+export const fetchUsers = ({ search = '', page = 1, pageSize = 20 } = {}) =>
+  call('admin_users', { p_search: search, p_page: page, p_size: pageSize });
+export const setUserStatus = (id, status) => call('admin_set_status', { p_user: id, p_status: status });
+export const deleteUser = (id) => call('admin_delete_user', { p_user: id });
+export const fetchAuditLog = (limit = 25) => call('admin_audit', { p_limit: limit });

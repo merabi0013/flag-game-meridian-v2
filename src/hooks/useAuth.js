@@ -1,73 +1,71 @@
 /**
- * useAuth.js
- * -----------------------------------------------------------------------
- * React port of the previous vanilla-JS js/auth.js. Same contract: probes
- * the optional backend's session cookie via GET /api/me, and falls back
- * to guest mode automatically if the backend is missing/unreachable/not
- * configured — nothing here ever blocks gameplay.
- * -----------------------------------------------------------------------
+ * Google/Discord sign-in through Supabase Auth. Guest mode is the fallback
+ * whenever no backend is configured; nothing here blocks gameplay.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { getSupabase, hasBackend } from '../utils/supabase';
 
-export const API_BASE = import.meta.env.VITE_API_BASE || '';
-
-export async function authedFetch(path, options = {}) {
-  try {
-    return await fetch(API_BASE + path, { ...options, credentials: 'include' });
-  } catch (err) {
-    return null;
-  }
+/** Leaves for the provider and comes back to the page the player was on. */
+export async function login(provider) {
+  const supabase = await getSupabase();
+  await supabase?.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: window.location.origin + window.location.pathname },
+  });
 }
 
-export function loginUrl(provider, returnTo = '/') {
-  return `${API_BASE}/auth/${provider}?returnTo=${encodeURIComponent(returnTo)}`;
+async function toUser(supabase, session) {
+  if (!session) return null;
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('name, is_admin, status')
+    .eq('id', session.user.id)
+    .maybeSingle();
+  if (profile?.status === 'disabled') {
+    await supabase.auth.signOut();
+    return null;
+  }
+  return {
+    id: session.user.id,
+    provider: session.user.app_metadata?.provider,
+    email: session.user.email,
+    name: profile?.name,
+    isAdmin: Boolean(profile?.is_admin),
+  };
 }
 
 export function useAuth() {
   const [user, setUser] = useState(null);
-  const [backendReachable, setBackendReachable] = useState(null); // null = unknown
-  const [checked, setChecked] = useState(false);
+  const [checked, setChecked] = useState(!hasBackend);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function checkSession() {
-      try {
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timeout = controller ? setTimeout(() => controller.abort(), 2500) : null;
-        const res = await fetch(API_BASE + '/api/me', {
-          credentials: 'include',
-          signal: controller ? controller.signal : undefined,
-        });
-        if (timeout) clearTimeout(timeout);
-        if (cancelled) return;
-        // A static host (GitHub Pages) answers 404 here: that means no backend.
-        setBackendReachable(res.ok);
-        if (res.ok) {
-          const data = await res.json();
-          setUser(data.user || null);
-        } else {
-          setUser(null);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        setBackendReachable(false);
-        setUser(null);
-      } finally {
-        if (!cancelled) setChecked(true);
-      }
-    }
-
-    checkSession();
+    let subscription;
+    getSupabase().then((supabase) => {
+      if (!supabase || cancelled) return;
+      // Fires once with the stored session, then on every sign-in and sign-out.
+      ({ data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'TOKEN_REFRESHED') return;
+        // Supabase calls must not run inside this callback, hence the timeout.
+        setTimeout(async () => {
+          const next = await toUser(supabase, session);
+          if (cancelled) return;
+          setUser(next);
+          setChecked(true);
+        }, 0);
+      }));
+    });
     return () => {
       cancelled = true;
+      subscription?.unsubscribe();
     };
   }, []);
 
   const logout = useCallback(async () => {
-    await authedFetch('/api/logout', { method: 'POST' });
+    const supabase = await getSupabase();
+    await supabase?.auth.signOut();
     setUser(null);
   }, []);
 
-  return { user, backendReachable, checked, logout, loginUrl, authedFetch };
+  return { user, backendReachable: hasBackend, checked, logout };
 }

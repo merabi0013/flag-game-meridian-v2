@@ -122,27 +122,9 @@ npm run preview   # serve the build locally to sanity-check it
 
 ### With accounts (Google/Discord sign-in)
 
-Same setup as before, just from a new location:
-
-```bash
-npm run build              # build the React app first
-cd server
-npm install
-cp .env.example .env       # fill in SESSION_SECRET + OAuth credentials
-npm start
-# open http://localhost:8787 — serves the built React app AND the API
-```
-
-If you'd rather iterate on the frontend with Vite's dev server (hot
-reload) while the backend runs separately, create `.env` at the project
-root from `.env.example` and set `VITE_API_BASE=http://localhost:8787`,
-then run `npm run dev` and `cd server && npm start` side by side. See
-`server/.env.example`'s `CLIENT_URL` for the matching backend-side
-setting.
-
-Everything under "Authentication setup", "Database", "Geographic data",
-and "What's real vs. what needs your configuration" from the previous
-version's README still applies unchanged — the backend didn't change.
+Accounts, history, leaderboards and the admin panel run on Supabase. See
+[SUPABASE.md](SUPABASE.md). The older Express backend in `server/` is no longer
+used by the website.
 
 ## US States category
 
@@ -173,13 +155,12 @@ timer does not.
   player on a given UTC day. One attempt per browser; a refresh resumes it.
   Works without a backend.
 - `/leaderboard`: Today, Yesterday and All time (sum of daily scores). The
-  global table needs `server/` running (and `VITE_API_BASE` set when the
-  frontend is on GitHub Pages). Only signed-in players appear, one result per
+  global table needs Supabase. Only signed-in players appear, one result per
   day. Without a backend it shows your own recent results.
 - Solo: one board per category, difficulty and length (10, 20 or All), showing
   each signed-in player's best game. Custom lengths, Daily rounds
   and Toss and Play are not ranked. Like the daily table, it needs
-  `server/`.
+  Supabase.
 - Scores are computed in the browser. The server rejects impossible values,
   but a determined player can still cheat.
 
@@ -218,9 +199,8 @@ The frontend (this repo, minus `server/`) can be built and published as a
 static site on GitHub Pages, either at a project URL
 (`https://<user>.github.io/<repo>/`) or a user/org root site
 (`https://<user>.github.io/`), and is ready for a custom domain too.
-GitHub Pages can only serve static files, so **the accounts backend
-(`server/`) is not part of this and needs its own host** — see "What
-still needs the backend" below for exactly what that means for players.
+GitHub Pages can only serve static files, so accounts
+run on Supabase — see "What needs Supabase" below.
 
 ### How the frontend knows its own base path
 
@@ -253,12 +233,7 @@ dev, `npm run build` without it, a custom domain, or a
 2. **Settings → Pages → Build and deployment → Source:** select
    **"GitHub Actions"** (not "Deploy from a branch" — the included
    workflow needs this setting).
-3. If the accounts backend is deployed separately and you want the
-   Pages build to talk to it, add its public URL as a repository
-   variable: **Settings → Secrets and variables → Actions → Variables
-   → New repository variable**, name `VITE_API_BASE`, value e.g.
-   `https://meridian-api.onrender.com` (no trailing slash). Leave it
-   unset to ship guest-mode-only, which still works fully.
+3. For accounts, add the two Supabase variables from [SUPABASE.md](SUPABASE.md).
 4. Push to `main`. **Actions** will build and publish automatically —
    see `.github/workflows/deploy-pages.yml`.
 
@@ -291,42 +266,10 @@ npm run preview   # sanity-check the build; note preview also needs the same bas
 commit `dist/` itself (see `.gitignore`); it's rebuilt by CI on every
 deploy instead.
 
-### What still needs the backend
+### What needs Supabase
 
-Once the frontend is on GitHub Pages by itself (no `VITE_API_BASE`
-configured, or the configured backend unreachable), the app runs in
-guest mode exactly as it already does locally without `server/` running
-— nothing new was added for this. Concretely, that means:
-
-- **Works fully, no backend needed:** solo play across every category,, local pass-and-play multiplayer, difficulty and game-length
-  modes, guest stats and guest multiplayer history (both `localStorage`,
-  as before).
-- **Needs the backend deployed and `VITE_API_BASE` pointed at it:**
-  Google/Discord sign-in, server-synced statistics across devices, the
-  leaderboards and the admin panel.
-
-Deploying `server/` itself is unchanged by this work — any Node host
-that can run an Express app and give you a persistent disk for the
-SQLite file (Render, Railway, Fly.io, a small VPS, etc.) works, following
-"With accounts" above. Once it's live, set its URL as `CLIENT_URL` in
-its own `.env` (this now also builds absolute post-login redirect URLs,
-which is what makes split-origin — Pages frontend + separately hosted
-backend — work at all; see `server/routes/auth.js`) and as the
-frontend's `VITE_API_BASE`.
-
-### Security notes specific to this split
-
-- No secret of any kind is introduced on the frontend side by this
-  change. `VITE_API_BASE` is a public URL, not a credential, and Vite
-  variables are always inlined into the built JS bundle in plain text —
-  never put anything else in a `VITE_*` variable (see `.env.example`).
-- CORS (`server/index.js`) already restricts credentialed requests to a
-  single configured `CLIENT_URL` origin; deploying the frontend
-  elsewhere doesn't loosen that — you're expected to set `CLIENT_URL` to
-  the real deployed frontend origin, not `*`.
-- The GitHub Pages 404 fallback only ever re-encodes and restores a
-  same-origin path (see `spa-404.html`); it does not introduce an
-  open redirect, and it's inert (no-op) on a normal page load.
+Solo play, pass-and-play, the Daily Challenge and the online lobby work without
+it. Sign-in, synced statistics, global leaderboards and the admin panel need it.
 
 ## Support / donation link
 
@@ -361,14 +304,11 @@ clicking it never touches game state, auth, or navigation — verified in
 
 ## Administration
 
-Administrators are the accounts whose email is listed in `ADMIN_EMAILS` when
-they first sign in. Removing an email later does not revoke access: set
-`is_admin` to 0 in the database for that.
-
+Make an account an administrator with the SQL in [SUPABASE.md](SUPABASE.md).
 At `/admin` an administrator can **pause**, **resume** and **remove** accounts,
-and see a log of those actions. A paused account is signed out and cannot sign
-in. Removing one deletes its game history. Nothing else can be changed there,
-and every admin request is checked on the server.
+and see a log of those actions. A paused account is signed out, leaves the
+leaderboards and cannot save anything. Removing one deletes its game history.
+The database checks every admin request.
 
 ## Multiplayer (local pass-and-play)
 

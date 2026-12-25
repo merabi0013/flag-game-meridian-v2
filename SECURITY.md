@@ -3,18 +3,14 @@
 This repository is public. **No credential is ever committed to it.**
 
 ## Where secrets live
-* Locally: `server/.env` (ignored by git).
-* In production: the hosting provider's environment variable settings.
-* For GitHub Actions: repository **Secrets**, never Variables or workflow files.
-
-Secrets: `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_SECRET`. Keep `ADMIN_EMAILS` and the
-database (it holds players' emails) private too.
+* Google and Discord client secrets: the Supabase dashboard only.
+* Database password and `sb_secret_` / `service_role` keys: never in this repository or the website.
+* The project URL and `sb_publishable_` key are public. Access rules are enforced in `supabase/schema.sql`.
 
 ## Adding a new credential
-1. Read it from `process.env` in `server/` only.
-2. Add its name, with an empty value, to `server/.env.example`.
-3. Never give it a `VITE_` prefix: those values are published with the site.
-4. Never give it a default value in code.
+1. Keep it on the server side (Supabase secrets, or repository **Secrets** for Actions).
+2. Never give it a `VITE_` prefix: those values are published with the site.
+3. Any new table needs row level security, explicit grants and a test in `tests/supabase.test.js`.
 
 ## If a secret leaks
 Revoke or rotate it with the provider first. Deleting the commit is not enough.

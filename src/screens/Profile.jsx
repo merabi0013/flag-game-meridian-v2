@@ -1,22 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { labelForCategory } from '../utils/categories';
 import { readGuestStats, clearGuestStats, accuracy as accuracyOf } from '../utils/storage';
 import { readGuestMultiplayerGames, clearGuestMultiplayerGames } from '../utils/multiplayerStorage';
 import { rankPlayers, formatDurationMs } from '../utils/ranking';
-import { loginUrl } from '../hooks/useAuth';
+import { login } from '../hooks/useAuth';
+import { fetchMyStats, fetchMyMultiplayerGames } from '../utils/historyApi';
 import Button from '../components/Button';
 
 export default function Profile() {
-  const { user, backendReachable, authedFetch } = useAuthContext();
-  // location.pathname is the real browser path (already includes the
-  // GitHub Pages subpath, if any) — use it instead of a hardcoded
-  // '/profile' literal so sign-in still returns here correctly under a
-  // subpath deployment.
-  const location = useLocation();
-  const returnToHere = location.pathname;
+  const { user, backendReachable } = useAuthContext();
   const showToast = useToast();
   const [stats, setStats] = useState(readGuestStats());
   const [source, setSource] = useState('guest');
@@ -31,31 +26,19 @@ export default function Profile() {
         setMultiplayerGames(readGuestMultiplayerGames());
         return;
       }
-      const res = await authedFetch('/api/me/stats');
+      const data = await fetchMyStats();
       if (cancelled) return;
-      if (res && res.ok) {
-        const data = await res.json();
-        setStats(data);
-        setSource('server');
-      } else {
-        setStats(readGuestStats());
-        setSource('guest');
-      }
+      setStats(data || readGuestStats());
+      setSource(data ? 'server' : 'guest');
 
-      const mpRes = await authedFetch('/api/me/multiplayer-games');
-      if (cancelled) return;
-      if (mpRes && mpRes.ok) {
-        const mpData = await mpRes.json();
-        setMultiplayerGames(mpData.games);
-      } else {
-        setMultiplayerGames([]);
-      }
+      const games = await fetchMyMultiplayerGames();
+      if (!cancelled) setMultiplayerGames(games);
     }
     loadServerStats();
     return () => {
       cancelled = true;
     };
-  }, [user, authedFetch]);
+  }, [user]);
 
   function handleClearGuest() {
     if (!window.confirm('Clear locally saved guest statistics? This cannot be undone.')) return;
@@ -112,8 +95,8 @@ export default function Profile() {
             </div>
             {backendReachable !== false && (
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <a className="btn btn-primary" href={loginUrl('google', returnToHere)}>Continue with Google</a>
-                <a className="btn btn-ghost" href={loginUrl('discord', returnToHere)}>Continue with Discord</a>
+                <button type="button" className="btn btn-primary" onClick={() => login('google')}>Continue with Google</button>
+                <button type="button" className="btn btn-ghost" onClick={() => login('discord')}>Continue with Discord</button>
               </div>
             )}
           </div>

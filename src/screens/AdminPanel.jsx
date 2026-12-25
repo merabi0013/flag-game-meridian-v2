@@ -8,15 +8,8 @@ import UserTable from '../components/admin/UserTable';
 import AuditLogList from '../components/admin/AuditLogList';
 
 /**
- * IMPORTANT: everything in this component is UX convenience, not
- * security. Hiding the "Administrative Panel" link for non-admins
- * (Profile.jsx) and showing "Access denied" here if user.isAdmin is
- * false are both purely cosmetic — the actual boundary is
- * server/middleware/requireAdmin.js, which independently re-checks
- * req.user.is_admin from the database on every /api/admin/* request
- * regardless of what this component thinks. If someone bypasses this
- * component entirely and calls the API directly, they get exactly the
- * same 401/403 a browser would.
+ * Everything here is convenience, not security: the database functions behind
+ * these calls check for administrator rights themselves (supabase/schema.sql).
  */
 export default function AdminPanel() {
   const { user, checked } = useAuthContext();

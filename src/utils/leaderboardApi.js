@@ -1,40 +1,38 @@
-import { authedFetch } from '../hooks/useAuth';
+import { ALL_COUNTRIES } from '../data/countries';
+import { countriesForCategory } from './categories';
 import { markSubmitted } from './daily';
+import { getSupabase } from './supabase';
 
-/** Sends a finished daily result. 409 means this account already has one for that day. */
+/** Sends a finished daily result. A duplicate means this account already has one for that day. */
 export async function submitDaily(date, result, userId) {
-  const res = await authedFetch('/api/daily-results', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      date,
-      score: result.score,
-      correct: result.correct,
-      bestStreak: result.bestStreak,
-      durationSeconds: result.durationSeconds,
-    }),
+  const supabase = await getSupabase();
+  if (!supabase) return 'failed';
+  const { error } = await supabase.from('daily_results').insert({
+    date,
+    score: result.score,
+    correct: result.correct,
+    best_streak: result.bestStreak,
+    duration_seconds: result.durationSeconds,
   });
-  if (res && (res.ok || res.status === 409)) {
-    markSubmitted(date, userId);
-    return res.ok ? 'saved' : 'duplicate';
-  }
-  return 'failed';
+  if (error && error.code !== '23505') return 'failed';
+  markSubmitted(date, userId);
+  return error ? 'duplicate' : 'saved';
 }
 
-async function fetchBoard(path) {
-  const res = await authedFetch(path);
-  if (!res || !res.ok) return null;
-  try {
-    const data = await res.json();
-    return Array.isArray(data.entries) ? data : null;
-  } catch {
-    return null;
-  }
+async function board(name, args) {
+  const supabase = await getSupabase();
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc(name, args);
+  return error ? null : data;
 }
 
-/** period: 'today' | 'yesterday' | 'all'. Returns null when there is no leaderboard server. */
-export const fetchLeaderboard = (period) => fetchBoard(`/api/leaderboard?period=${period}`);
+/** period: 'today' | 'yesterday' | 'all'. Returns null when there is no leaderboard. */
+export const fetchLeaderboard = (period) => board('leaderboard_daily', { p_period: period });
 
-/** length: '10' | '20' | 'all'. Returns null when there is no leaderboard server. */
+/** length: '10' | '20' | 'all'. Returns null when there is no leaderboard. */
 export const fetchSoloLeaderboard = (category, difficulty, length) =>
-  fetchBoard(`/api/leaderboard/solo?${new URLSearchParams({ category, difficulty, length })}`);
+  board('leaderboard_solo', {
+    p_category: category,
+    p_difficulty: difficulty,
+    p_questions: length === 'all' ? countriesForCategory(category, ALL_COUNTRIES).length : Number(length),
+  });

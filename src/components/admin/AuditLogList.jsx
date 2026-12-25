@@ -1,6 +1,6 @@
 const ACTION_LABELS = {
-  CREATE_USER: 'Created user',
-  MODIFY_USER: 'Modified user',
+  PAUSE_USER: 'Paused account',
+  RESUME_USER: 'Resumed account',
   DELETE_USER: 'Deleted user',
 };
 
@@ -20,7 +20,7 @@ export default function AuditLogList({ entries }) {
             <span style={{ color: 'var(--parchment-dim)', fontWeight: 400, fontSize: '0.8rem' }}>{e.summary}</span>
           </span>
           <span className="r-meta">
-            {e.adminName || e.adminEmail || 'unknown admin'}
+            {e.adminName || 'unknown admin'}
             <br />
             {new Date(e.at).toLocaleString()}
           </span>

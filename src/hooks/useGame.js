@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { gameReducer, createInitialState, currentCountry } from '../utils/gameLogic';
 import { recordGuestGame } from '../utils/storage';
-import { authedFetch } from './useAuth';
+import { saveGame } from '../utils/historyApi';
 import { useLearningMode } from './useLearningMode';
 
 export function useGame(config, user) {
@@ -37,13 +37,7 @@ export function useGame(config, user) {
     // A pre-set question list means the Daily Challenge, which has its own board.
     const result = { ...state.result, daily: Boolean(config.questions) };
     recordGuestGame(result);
-    if (user) {
-      authedFetch('/api/games', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(result),
-      });
-    }
+    if (user) saveGame(result);
   }, [state.ended, state.result, user, config.questions]);
 
   const actions = useMemo(

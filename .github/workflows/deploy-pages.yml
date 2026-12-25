@@ -64,12 +64,12 @@ jobs:
       - name: Build
         env:
           VITE_BASE_PATH: ${{ steps.base.outputs.path }}
-          # If the accounts backend is deployed separately, set its public
-          # URL as a repository variable (Settings → Secrets and variables
-          # → Actions → Variables) named VITE_API_BASE, e.g.
-          # https://meridian-api.onrender.com. Leave it unset to ship the
-          # frontend in guest-only mode (see README).
-          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+          # Public Supabase settings, stored as repository variables
+          # (Settings → Secrets and variables → Actions → Variables).
+          # Leave them unset to ship guest mode only. Never put the secret
+          # or service_role key here.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
 
       - name: Upload build artifact

@@ -41,6 +41,10 @@ export default defineConfig(({ mode }) => {
   // VITE_* values are published inside the site's JavaScript: stop the build if one looks secret.
   const leaked = Object.keys(env).filter((k) => /SECRET|PASSWORD|TOKEN|PRIVATE|KEY/.test(k) && !/PUBLIC|PUBLISHABLE/.test(k));
   if (leaked.length) throw new Error(`Secrets must not use the VITE_ prefix: ${leaked.join(', ')}`);
+  // Supabase's secret keys bypass every database rule, whatever the variable is called.
+  const isServiceKey = (v) =>
+    v.startsWith('sb_secret_') || Buffer.from(v.split('.')[1] || '', 'base64url').toString().includes('"service_role"');
+  if (Object.values(env).some(isServiceKey)) throw new Error('A Supabase secret key is in a VITE_ variable. Use the publishable key.');
   let base = env.VITE_BASE_PATH && env.VITE_BASE_PATH.trim() ? env.VITE_BASE_PATH.trim() : '/';
   // Normalize to always start and end with "/" (e.g. "flag-game-meridian"
   // or "/flag-game-meridian" both become "/flag-game-meridian/") so a

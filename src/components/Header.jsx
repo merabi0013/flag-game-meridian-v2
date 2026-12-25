@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
-import { loginUrl } from '../hooks/useAuth';
+import { login } from '../hooks/useAuth';
 import { IS_SUPPORT_CONFIGURED, SUPPORT_URL } from '../config/appConfig';
 import Button from './Button';
 
@@ -63,8 +63,6 @@ export default function Header() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-
-  const returnTo = location.pathname + location.search;
 
   return (
     <nav className="site-nav">
@@ -142,12 +140,12 @@ export default function Header() {
                   ) : (
                     <>
                       <p>Sign in to keep your stats across devices.</p>
-                      <a className="provider-btn" href={loginUrl('google', returnTo)}>
+                      <button type="button" className="provider-btn" onClick={() => login('google')}>
                         <GoogleIcon /> Continue with Google
-                      </a>
-                      <a className="provider-btn" href={loginUrl('discord', returnTo)}>
+                      </button>
+                      <button type="button" className="provider-btn" onClick={() => login('discord')}>
                         <DiscordIcon /> Continue with Discord
-                      </a>
+                      </button>
                       <div className="account-menu-divider" />
                       <p className="guest-note">Playing as guest right now — your progress is saved in this browser only.</p>
                     </>
