@@ -56,15 +56,12 @@ function ensureColumn(table, column, definition) {
 //   see server/README "How administrator authorization works".
 // status: 'active' | 'disabled'. A disabled account can't establish a new
 //   session (checked in passport-config.js's deserializeUser).
-// is_verified_identity: 0 for a placeholder record an admin created by
-//   hand (see routes/admin.js) which has no real OAuth login behind it
-//   yet; 1 for every account that has actually completed an OAuth flow.
-// created_by_admin: the admin user's id, only set for admin-created rows.
+// is_verified_identity and created_by_admin are no longer used; they stay so
+// existing databases keep working.
 ensureColumn('users', 'is_admin', "INTEGER NOT NULL DEFAULT 0");
 ensureColumn('users', 'status', "TEXT NOT NULL DEFAULT 'active'");
 ensureColumn('users', 'is_verified_identity', "INTEGER NOT NULL DEFAULT 1");
 ensureColumn('users', 'created_by_admin', "TEXT");
-ensureColumn('users', 'stat_overrides', "TEXT"); // JSON blob, see routes/admin.js
 ensureColumn('users', 'updated_at', "TEXT");
 
 db.exec(`
@@ -79,61 +76,6 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_log(created_at);
 `);
-
-// --- Paid categories -------------------------------------------------------
-// The category's game DATA (which countries/flags belong to it) lives
-// entirely outside this database — see server/data/world-1914.json and
-// server/lib/paidCategoryData.js. This table is only the commerce side:
-// price, whether it's currently purchasable, and (via `entitlements`
-// below) who owns it. A category can exist in the game's category system
-// without ever appearing here (free categories always do this); a row
-// here is what makes a category_id purchasable at all.
-db.exec(`
-  CREATE TABLE IF NOT EXISTS paid_categories (
-    category_id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    description TEXT,
-    price_cents INTEGER NOT NULL,
-    currency TEXT NOT NULL DEFAULT 'usd',
-    enabled INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL,
-    updated_at TEXT
-  );
-
-  CREATE TABLE IF NOT EXISTS entitlements (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT NOT NULL REFERENCES users(id),
-    category_id TEXT NOT NULL REFERENCES paid_categories(category_id),
-    transaction_id INTEGER,
-    status TEXT NOT NULL DEFAULT 'active',
-    purchased_at TEXT NOT NULL,
-    UNIQUE(user_id, category_id)
-  );
-
-  CREATE TABLE IF NOT EXISTS transactions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT NOT NULL REFERENCES users(id),
-    category_id TEXT NOT NULL,
-    provider TEXT NOT NULL,
-    provider_session_id TEXT UNIQUE,
-    provider_payment_intent_id TEXT,
-    amount_cents INTEGER NOT NULL,
-    currency TEXT NOT NULL,
-    status TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    completed_at TEXT
-  );
-
-  CREATE INDEX IF NOT EXISTS idx_entitlements_user ON entitlements(user_id);
-  CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id);
-`);
-
-// `premium` was added after this table already existed in some
-// deployments (world-1914 as the sole paid category) -- DEFAULT 1
-// backfills every pre-existing row to premium=1, preserving current
-// behavior. See the seeding block below for why new rows pass their own
-// explicit value instead of relying on this default.
-ensureColumn('paid_categories', 'premium', 'INTEGER NOT NULL DEFAULT 1');
 
 // --- Multiplayer history -----------------------------------------------
 // A deliberately separate table from `games` (solo history) — see
@@ -159,6 +101,10 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_multiplayer_host ON multiplayer_games(host_user_id);
 `);
 
+// Daily rounds are stored with solo games but must not rank on the solo boards.
+ensureColumn('games', 'is_daily', 'INTEGER NOT NULL DEFAULT 0');
+db.exec('CREATE INDEX IF NOT EXISTS idx_games_board ON games(category_id, difficulty, total_questions)');
+
 // --- Daily Challenge results (one per user per UTC day) ----------------
 db.exec(`
   CREATE TABLE IF NOT EXISTS daily_results (
@@ -174,54 +120,5 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_daily_date ON daily_results(date);
 `);
-
-// Seed the initial registered categories if they don't already exist.
-// Price/enabled/premium all live in the database (admin-editable, see
-// routes/admin.js) precisely so none of it is hard-coded across the app
-// -- see README "Paid category architecture" and "Historical categories".
-//
-// `premium` was added after `world-1914` already existed as a paid
-// category with real entitlements possibly attached to it, so the
-// column is added with DEFAULT 1 (see ensureColumn above) -- that
-// backfills every pre-existing row (at the time of writing, only
-// world-1914) to premium=1, preserving its existing paid behavior
-// without a separate UPDATE statement. The two new Historical rows
-// below explicitly pass premium=0, since every new historical map is
-// free by default (README "Default: everything free") regardless of
-// the table's backfill default.
-const seedCategory = db.prepare(
-  `INSERT OR IGNORE INTO paid_categories (category_id, name, description, price_cents, currency, enabled, premium, created_at)
-   VALUES (?, ?, ?, ?, ?, 1, ?, ?)`
-);
-
-seedCategory.run(
-  'world-1914',
-  'World 1914',
-  'Every applicable flag as it stood in 1914 — empires, kingdoms, and colonial borders instead of today\'s map.',
-  200,
-  'usd',
-  1,
-  new Date().toISOString()
-);
-
-seedCategory.run(
-  'world-1991',
-  'World 1991',
-  'Flags of the world as 1991 ended — the Soviet Union dissolved days earlier, the Baltics and Yugoslav republics newly independent.',
-  0,
-  'usd',
-  0,
-  new Date().toISOString()
-);
-
-seedCategory.run(
-  'world-1945',
-  'World 1945',
-  'Flags at the close of World War II — occupation, newly declared (and contested) independence, and empires already gone.',
-  0,
-  'usd',
-  0,
-  new Date().toISOString()
-);
 
 module.exports = db;

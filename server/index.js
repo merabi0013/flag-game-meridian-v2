@@ -10,38 +10,40 @@ const { configurePassport } = require('./passport-config');
 const { buildAuthRouter } = require('./routes/auth');
 const { buildStatsRouter } = require('./routes/stats');
 const { buildAdminRouter } = require('./routes/admin');
-const { buildCategoriesRouter } = require('./routes/categories');
-const { buildPurchaseRouter } = require('./routes/purchase');
 const { buildMultiplayerRouter } = require('./routes/multiplayer');
 const { buildLeaderboardRouter } = require('./routes/leaderboard');
-const { buildWebhookRouter } = require('./routes/webhooks');
 const { requireAuth } = require('./middleware/requireAuth');
 const { requireAdmin } = require('./middleware/requireAdmin');
+const security = require('./lib/security');
 
 const app = express();
 const PORT = process.env.PORT || 8787;
 const CLIENT_URL = process.env.CLIENT_URL || `http://localhost:${PORT}`;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-if (!process.env.SESSION_SECRET) {
-  console.warn(
-    '[startup] SESSION_SECRET is not set in .env — using an insecure temporary value. ' +
-      'Set a real one before deploying (see server/.env.example).'
-  );
+const problems = IS_PROD ? security.productionProblems(process.env) : [];
+if (problems.length) {
+  console.error(`[startup] Refusing to start:\n  - ${problems.join('\n  - ')}`);
+  process.exit(1);
 }
+const CLIENT_ORIGIN = security.originOf(CLIENT_URL);
+
+app.disable('x-powered-by');
+// Behind a hosting provider's HTTPS proxy; without this, secure cookies are never set.
+if (IS_PROD) app.set('trust proxy', Number(process.env.TRUST_PROXY || 1));
+app.use(security.securityHeaders(IS_PROD));
 
 app.use(
   cors({
-    origin: CLIENT_URL,
+    origin: CLIENT_ORIGIN,
     credentials: true,
   })
 );
 
-// Mounted BEFORE express.json(): Stripe webhook signature verification
-// needs the raw, unparsed request body bytes. See routes/webhooks.js.
-app.use(buildWebhookRouter());
-
 app.use(express.json());
+app.use(security.sameOriginWrites(CLIENT_ORIGIN));
+app.use('/auth', security.limiter(50));
+app.use('/api', security.limiter(600));
 
 // NOTE on session storage: this uses express-session's default in-memory
 // store, which is fine for local development and small single-instance
@@ -51,7 +53,7 @@ app.use(express.json());
 // Redis) - the rest of this file does not need to change.
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || 'insecure-dev-secret-change-me',
+    secret: security.sessionSecret(process.env),
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -70,8 +72,6 @@ const providerConfig = configurePassport();
 
 app.use('/auth', buildAuthRouter(providerConfig));
 app.use('/', buildStatsRouter());
-app.use('/', buildCategoriesRouter());
-app.use('/', buildPurchaseRouter());
 app.use('/', buildMultiplayerRouter());
 app.use('/', buildLeaderboardRouter());
 
@@ -85,7 +85,6 @@ app.get('/api/health', (req, res) => {
     ok: true,
     googleConfigured: providerConfig.hasGoogleCreds,
     discordConfigured: providerConfig.hasDiscordCreds,
-    paymentsConfigured: require('./lib/stripeClient').hasStripeCreds,
   });
 });
 

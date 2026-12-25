@@ -21,9 +21,8 @@ export async function submitDaily(date, result, userId) {
   return 'failed';
 }
 
-/** period: 'today' | 'yesterday' | 'all'. Returns null when there is no leaderboard server. */
-export async function fetchLeaderboard(period) {
-  const res = await authedFetch(`/api/leaderboard?period=${period}`);
+async function fetchBoard(path) {
+  const res = await authedFetch(path);
   if (!res || !res.ok) return null;
   try {
     const data = await res.json();
@@ -32,3 +31,10 @@ export async function fetchLeaderboard(period) {
     return null;
   }
 }
+
+/** period: 'today' | 'yesterday' | 'all'. Returns null when there is no leaderboard server. */
+export const fetchLeaderboard = (period) => fetchBoard(`/api/leaderboard?period=${period}`);
+
+/** length: '10' | '20' | 'all'. Returns null when there is no leaderboard server. */
+export const fetchSoloLeaderboard = (category, difficulty, length) =>
+  fetchBoard(`/api/leaderboard/solo?${new URLSearchParams({ category, difficulty, length })}`);

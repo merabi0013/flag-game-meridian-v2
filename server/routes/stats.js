@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/requireAuth');
-const { getMergedStats } = require('../lib/userStats');
+const { getStats } = require('../lib/userStats');
 const { MAX_QUESTIONS_PER_GAME, MAX_SCORE_PER_QUESTION, VALID_DIFFICULTIES } = require('../lib/limits');
 
 function publicUser(user) {
@@ -72,8 +72,8 @@ function buildStatsRouter() {
     const b = req.body;
     db.prepare(
       `INSERT INTO games
-        (user_id, category_id, difficulty, score, correct, incorrect, total_questions, best_streak, duration_seconds, reason, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (user_id, category_id, difficulty, score, correct, incorrect, total_questions, best_streak, duration_seconds, reason, created_at, is_daily)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       req.user.id,
       b.categoryId,
@@ -85,14 +85,15 @@ function buildStatsRouter() {
       b.bestStreak,
       b.durationSeconds,
       b.reason || null,
-      new Date().toISOString()
+      new Date().toISOString(),
+      b.daily === true ? 1 : 0
     );
 
     res.status(201).json({ ok: true });
   });
 
   router.get('/api/me/stats', requireAuth, (req, res) => {
-    res.json(getMergedStats(req.user));
+    res.json(getStats(req.user));
   });
 
   return router;

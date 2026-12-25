@@ -37,30 +37,17 @@
   color: var(--parchment-dim); font-weight: 600; padding: 0 10px 10px;
 }
 .admin-user-table td { padding: 12px 10px; font-size: 0.88rem; border-top: 1px solid var(--line); vertical-align: middle; }
-.admin-user-table tr.selected td { background: rgba(207,159,69,0.06); }
 .admin-user-row-name { font-weight: 600; }
 .admin-user-row-email { color: var(--parchment-dim); font-size: 0.78rem; }
 .admin-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .admin-pagination { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-top: 14px; font-family: var(--font-mono); font-size: 0.82rem; color: var(--parchment-dim); }
 
-.admin-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
-.admin-field { display: flex; flex-direction: column; gap: 6px; }
-.admin-field label { font-size: 0.78rem; color: var(--parchment-dim); }
-.admin-field input, .admin-field select {
-  background: var(--ink-3); border: 1px solid var(--line-strong); color: var(--parchment);
-  padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.9rem; font-family: inherit;
-}
-.admin-field input:focus, .admin-field select:focus { border-color: var(--brass); }
-.admin-field-full { grid-column: 1 / -1; }
 
-.admin-editor-actions { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 6px; }
-.admin-editor-actions-left { display: flex; gap: 10px; }
 
 .admin-confirm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .admin-confirm-text { font-size: 0.82rem; color: var(--rust-bright); }
 
-.admin-form-note { font-size: 0.78rem; color: var(--parchment-dim); margin-top: 4px; }
 
 .admin-denied {
   text-align: center; padding: 70px 20px; color: var(--parchment-dim);

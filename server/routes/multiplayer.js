@@ -5,17 +5,11 @@
  * is whoever the authenticated session says they are (never a client-
  * submitted id), and the payload is validated server-side before being
  * stored as history -- never taken on faith.
- *
- * The one thing unique to multiplayer: if the category being played is
- * one of the paid categories, the SAME entitlement check used to gate
- * solo play (userHasAccess) applies here too -- see README "Paid
- * categories compatibility". There is no separate multiplayer bypass.
  * -----------------------------------------------------------------------
  */
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/requireAuth');
-const { getPaidCategory, userHasAccess } = require('../lib/entitlements');
 const { MAX_QUESTIONS_PER_GAME, MAX_SCORE_PER_QUESTION, VALID_DIFFICULTIES } = require('../lib/limits');
 
 // Keep in sync with the frontend's src/utils/playerNames.js MIN_PLAYERS.
@@ -91,12 +85,6 @@ function buildMultiplayerRouter() {
     if (!valid) return res.status(400).json({ error: 'Invalid multiplayer game payload', details: errors });
 
     const b = req.body;
-
-    // Same entitlement rule as solo -- no multiplayer-specific bypass.
-    const paidCategory = getPaidCategory(b.categoryId);
-    if (paidCategory && !userHasAccess(req.user, b.categoryId)) {
-      return res.status(403).json({ error: "You don't own this category." });
-    }
 
     db.prepare(
       `INSERT INTO multiplayer_games

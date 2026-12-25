@@ -7,7 +7,6 @@ import { readGuestStats, clearGuestStats, accuracy as accuracyOf } from '../util
 import { readGuestMultiplayerGames, clearGuestMultiplayerGames } from '../utils/multiplayerStorage';
 import { rankPlayers, formatDurationMs } from '../utils/ranking';
 import { loginUrl } from '../hooks/useAuth';
-import { usePaidAccess } from '../hooks/usePaidAccess';
 import Button from '../components/Button';
 
 export default function Profile() {
@@ -22,7 +21,6 @@ export default function Profile() {
   const [stats, setStats] = useState(readGuestStats());
   const [source, setSource] = useState('guest');
   const [multiplayerGames, setMultiplayerGames] = useState([]);
-  const { paidCategories } = usePaidAccess(user);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,22 +129,6 @@ export default function Profile() {
             <div className="profile-stat"><b>{avgScore}</b><span>Average score</span></div>
           </div>
         </section>
-
-        {user && Object.values(paidCategories).some((c) => c.owned) && (
-          <section className="profile-section">
-            <h2>Your games</h2>
-            <div className="recent-list">
-              {Object.values(paidCategories)
-                .filter((c) => c.owned)
-                .map((c) => (
-                  <div className="recent-row" key={c.categoryId}>
-                    <span className="r-cat">{c.name}</span>
-                    <span className="r-meta">{c.viaAdmin ? 'Admin access' : 'Purchased'}</span>
-                  </div>
-                ))}
-            </div>
-          </section>
-        )}
 
         <section className="profile-section">
           <h2>Category performance</h2>

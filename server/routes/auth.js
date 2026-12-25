@@ -40,7 +40,7 @@ function buildAuthRouter({ hasGoogleCreds, hasDiscordCreds }) {
     const returnTo = req.query.returnTo || '/';
     // Only ever allow a same-site relative path — never an absolute URL —
     // so this can't be used as an open redirect.
-    return typeof returnTo === 'string' && returnTo.startsWith('/') ? returnTo : '/';
+    return typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\') ? returnTo : '/';
   }
 
   // --- Google ---------------------------------------------------------

@@ -38,6 +38,9 @@ function spaFallback404(base) {
 // (.github/workflows/deploy-pages.yml) sets it automatically for you.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // VITE_* values are published inside the site's JavaScript: stop the build if one looks secret.
+  const leaked = Object.keys(env).filter((k) => /SECRET|PASSWORD|TOKEN|PRIVATE|KEY/.test(k) && !/PUBLIC|PUBLISHABLE/.test(k));
+  if (leaked.length) throw new Error(`Secrets must not use the VITE_ prefix: ${leaked.join(', ')}`);
   let base = env.VITE_BASE_PATH && env.VITE_BASE_PATH.trim() ? env.VITE_BASE_PATH.trim() : '/';
   // Normalize to always start and end with "/" (e.g. "flag-game-meridian"
   // or "/flag-game-meridian" both become "/flag-game-meridian/") so a

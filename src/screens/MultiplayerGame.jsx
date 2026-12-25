@@ -33,7 +33,7 @@ function formatSeconds(sec) {
  * README "Multiplayer in-game display") -- the full scoreboard only
  * appears once, on the results screen after the game ends.
  */
-export default function MultiplayerGameSession({ categoryId, paidPool, params, ErrorPanel }) {
+export default function MultiplayerGameSession({ categoryId, params, ErrorPanel }) {
   const { user } = useAuthContext();
   const navigate = useNavigate();
 
@@ -47,12 +47,11 @@ export default function MultiplayerGameSession({ categoryId, paidPool, params, E
       timerMinutes: parseFloat(params.get('minutes')) || 3,
       questionCount: parseInt(params.get('count'), 10) || 20,
       allCountries: ALL_COUNTRIES,
-      pool: paidPool || undefined,
       playerNames,
       guessingOrder: params.get('order') === 'randomized' ? 'randomized' : 'written',
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [categoryId, params.toString(), paidPool]
+    [categoryId, params.toString()]
   );
 
   const { state, country, player, submitAnswer, useHint, skip, advance } = useMultiplayerGame(config, user);
@@ -105,7 +104,7 @@ export default function MultiplayerGameSession({ categoryId, paidPool, params, E
     return <ErrorPanel title="Couldn't start this multiplayer game" message={state.error} />;
   }
 
-  const pool = paidPool || countriesForCategory(config.categoryId, ALL_COUNTRIES);
+  const pool = countriesForCategory(config.categoryId, ALL_COUNTRIES);
 
   const liveTurnMs = !state.ended && !state.answered ? Math.max(0, Date.now() - state.turnStartedAt) : 0;
   const liveTotalMs = player ? player.totalTimeMs + liveTurnMs : 0;

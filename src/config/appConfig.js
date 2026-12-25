@@ -39,6 +39,5 @@ export const APP_VERSION = '1.0.0';
 
 export const FEATURE_FLAGS = {
   multiplayer: true,
-  paidCategories: true,
   supportLink: IS_SUPPORT_CONFIGURED,
 };

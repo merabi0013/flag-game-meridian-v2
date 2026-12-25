@@ -12,7 +12,6 @@ import Home from './screens/Home';
 import Game from './screens/Game';
 import Profile from './screens/Profile';
 import AdminPanel from './screens/AdminPanel';
-import PurchaseConfirm from './screens/PurchaseConfirm';
 import MultiplayerSetup from './screens/MultiplayerSetup';
 import DailyChallenge from './screens/DailyChallenge';
 import Leaderboard from './screens/Leaderboard';
@@ -37,7 +36,6 @@ export default function App() {
             <Route path="/multiplier/:code" element={<Lobby />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/admin" element={<AdminPanel />} />
-            <Route path="/purchase/confirm" element={<PurchaseConfirm />} />
             <Route path="/multiplayer/setup" element={<MultiplayerSetup />} />
           </Routes>
           <Footer />

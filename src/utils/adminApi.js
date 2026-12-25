@@ -44,23 +44,11 @@ export function fetchUsers({ search = '', page = 1, pageSize = 20 } = {}) {
   return adminFetch(`/users?${params.toString()}`);
 }
 
-export function fetchUserDetail(id) {
-  return adminFetch(`/users/${encodeURIComponent(id)}`);
-}
-
-export function createUser(payload) {
-  return adminFetch('/users', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-}
-
-export function updateUser(id, patch) {
+export function setUserStatus(id, status) {
   return adminFetch(`/users/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(patch),
+    body: JSON.stringify({ status }),
   });
 }
 
@@ -70,20 +58,4 @@ export function deleteUser(id) {
 
 export function fetchAuditLog(limit = 25) {
   return adminFetch(`/audit-log?limit=${limit}`);
-}
-
-export function fetchAdminMultiplayerGames({ page = 1, pageSize = 20 } = {}) {
-  return adminFetch(`/multiplayer-games?page=${page}&pageSize=${pageSize}`);
-}
-
-export function fetchAdminPaidCategories() {
-  return adminFetch('/paid-categories');
-}
-
-export function updateAdminPaidCategory(categoryId, patch) {
-  return adminFetch(`/paid-categories/${encodeURIComponent(categoryId)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(patch),
-  });
 }

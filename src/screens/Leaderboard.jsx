@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import SoloLeaderboard from '../components/SoloLeaderboard';
 import { useAuthContext } from '../context/AuthContext';
 import { currentStreak, readDaily } from '../utils/daily';
 import { fetchLeaderboard } from '../utils/leaderboardApi';
@@ -25,7 +26,7 @@ function Row({ entry, period }) {
   );
 }
 
-export default function Leaderboard() {
+function DailyLeaderboard() {
   const { user } = useAuthContext();
   const [period, setPeriod] = useState('today');
   const [board, setBoard] = useState({ loading: true, data: null });
@@ -46,11 +47,10 @@ export default function Leaderboard() {
   const youBelowList = data?.you && data.you.rank > data.entries.length;
 
   return (
-    <main className="game-shell">
-      <div className="container lb-wrap">
+    <>
         <div className="panel">
-          <h2>Leaderboard</h2>
-          <p className="panel-sub">Daily Challenge scores. Ties go to the faster time.</p>
+          <h2>Daily Challenge leaderboard</h2>
+          <p className="panel-sub">Ties go to the faster time.</p>
           <div className="segmented lb-tabs">
             {PERIODS.map((p) => (
               <button key={p.id} type="button" className={period === p.id ? 'active' : ''} onClick={() => setPeriod(p.id)}>
@@ -111,6 +111,36 @@ export default function Leaderboard() {
             </table>
           )}
         </div>
+    </>
+  );
+}
+
+const BOARDS = [
+  { id: 'daily', label: 'Daily Challenge' },
+  { id: 'solo', label: 'Solo' },
+];
+
+export default function Leaderboard() {
+  const [params, setParams] = useSearchParams();
+  const board = params.get('board') === 'solo' ? 'solo' : 'daily';
+
+  return (
+    <main className="game-shell">
+      <div className="container lb-wrap">
+        <div className="segmented">
+          {BOARDS.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className={board === b.id ? 'active' : ''}
+              aria-pressed={board === b.id}
+              onClick={() => setParams({ board: b.id }, { replace: true })}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+        {board === 'solo' ? <SoloLeaderboard /> : <DailyLeaderboard />}
       </div>
     </main>
   );

@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import { useSearchParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import { ALL_COUNTRIES } from '../data/countries';
-import { labelForCategory, countriesForCategory, isPaidCategory } from '../utils/categories';
+import { labelForCategory, countriesForCategory } from '../utils/categories';
 import { useGame } from '../hooks/useGame';
 import { useAuthContext } from '../context/AuthContext';
-import { usePaidCategoryCountries } from '../hooks/usePaidCategoryCountries';
 import { useWarnBeforeUnload } from '../hooks/useWarnBeforeUnload';
 import { useEnterToAdvance } from '../hooks/useEnterToAdvance';
 import { GameTopbar, FlagCard } from '../components/PlayArea';
@@ -31,56 +30,23 @@ function ErrorPanel({ title, message }) {
   );
 }
 
-/**
- * Outer gate: for a paid category, this is where "does the backend
- * actually say I own this" gets checked before any gameplay renders at
- * all -- GET /api/categories/:id/countries re-verifies auth + entitlement
- * server-side regardless of what the Home screen's UI showed (see
- * server/routes/categories.js). A free category skips straight to
- * GameSession, unchanged from before paid categories existed.
- */
 export default function Game() {
   const [params] = useSearchParams();
-  const categoryId = params.get('category') || 'world';
-  const paid = isPaidCategory(categoryId);
-
-  const { countries: paidCountries, loading: paidLoading, error: paidError } = usePaidCategoryCountries(categoryId, paid);
-
-  if (paid && paidLoading) {
-    return (
-      <main className="game-shell">
-        <div className="container state-block">
-          <div className="spinner" />
-          <p>Checking access…</p>
-        </div>
-      </main>
-    );
-  }
-
-  if (paid && paidError) {
-    return (
-      <ErrorPanel
-        title="You don't have access to this category"
-        message={`${paidError} Head back to the category picker to purchase it.`}
-      />
-    );
-  }
-
-  return <ModeRouter categoryId={categoryId} paidPool={paid ? paidCountries : null} params={params} />;
+  return <ModeRouter categoryId={params.get('category') || 'world'} params={params} />;
 }
 
-function ModeRouter({ categoryId, paidPool, params }) {
+function ModeRouter({ categoryId, params }) {
   // Every navigation (including "Play again" to an identical URL) gets a
   // fresh location.key, which remounts the session and therefore starts a
   // brand-new game — the session's state is only initialised on mount.
   const { key } = useLocation();
   if (params.get('mode') === 'multiplayer') {
-    return <MultiplayerGameSession key={key} categoryId={categoryId} paidPool={paidPool} params={params} ErrorPanel={ErrorPanel} />;
+    return <MultiplayerGameSession key={key} categoryId={categoryId} params={params} ErrorPanel={ErrorPanel} />;
   }
-  return <GameSession key={key} categoryId={categoryId} paidPool={paidPool} params={params} />;
+  return <GameSession key={key} categoryId={categoryId} params={params} />;
 }
 
-function GameSession({ categoryId, paidPool, params }) {
+function GameSession({ categoryId, params }) {
   const { user } = useAuthContext();
   const navigate = useNavigate();
 
@@ -92,10 +58,9 @@ function GameSession({ categoryId, paidPool, params }) {
       timerMinutes: parseFloat(params.get('minutes')) || 3,
       questionCount: parseInt(params.get('count'), 10) || 20,
       allCountries: ALL_COUNTRIES,
-      pool: paidPool || undefined,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [categoryId, params.toString(), paidPool]
+    [categoryId, params.toString()]
   );
 
   const { state, country, submitAnswer, useHint, skip, advance } = useGame(config, user);
@@ -122,7 +87,7 @@ function GameSession({ categoryId, paidPool, params }) {
     return <ErrorPanel title="No flags found for this category" message="Something's off with that selection." />;
   }
 
-  const pool = paidPool || countriesForCategory(config.categoryId, ALL_COUNTRIES);
+  const pool = countriesForCategory(config.categoryId, ALL_COUNTRIES);
 
   return (
     <main className="game-shell">

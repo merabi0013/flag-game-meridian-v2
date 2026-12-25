@@ -24,12 +24,7 @@ import { countriesForCategory } from './categories';
  * config: { categoryId, allCountries, difficulty, questionCount,
  *           timerEnabled, timerMinutes, pool? }
  *
- * `pool` is an optional pre-resolved country array — used for paid
- * categories, whose countries come from an entitlement-gated backend
- * endpoint (see hooks/usePaidCategoryCountries.js) rather than the
- * bundled `allCountries`. When omitted, the pool is resolved from
- * `allCountries` via the normal free-category lookup, unchanged from
- * before this existed.
+ * `pool` is an optional pre-resolved country array, used by the Daily Challenge.
  */
 export function createInitialState(config) {
   const pool = config.pool || countriesForCategory(config.categoryId, config.allCountries);

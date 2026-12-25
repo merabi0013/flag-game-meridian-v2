@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { allCategories, countriesForCategory, labelForCategory, isPaidCategory } from '../utils/categories';
+import { allCategories, countriesForCategory, labelForCategory } from '../utils/categories';
 import { ALL_COUNTRIES } from '../data/countries';
 import { US_STATES } from '../data/usStates';
 import { LearningToggle } from '../components/LearningMode';
 import { useAuthContext } from '../context/AuthContext';
-import { usePaidAccess } from '../hooks/usePaidAccess';
-import { usePaidCategoryCountries } from '../hooks/usePaidCategoryCountries';
 import CategoryGrid from '../components/CategoryGrid';
 import GameModeSelector from '../components/GameModeSelector';
 import GameModeToggle from '../components/GameModeToggle';
@@ -14,7 +12,6 @@ import { FEATURE_FLAGS } from '../config/appConfig';
 import DifficultySelector from '../components/DifficultySelector';
 import TimerToggle from '../components/TimerToggle';
 import Button from '../components/Button';
-import PurchaseModal from '../components/PurchaseModal';
 
 const SET_COUNT = allCategories().filter((c) => c.access === 'free' && (c.group === 'continent' || c.group === 'region')).length;
 
@@ -26,8 +23,7 @@ const DIFFICULTY_HELP = {
 
 export default function Home() {
   const navigate = useNavigate();
-  const { user, backendReachable } = useAuthContext();
-  const { paidCategories } = usePaidAccess(user);
+  const { backendReachable } = useAuthContext();
 
   const [tab, setTab] = useState('continent');
   const [categoryId, setCategoryId] = useState(null);
@@ -39,23 +35,11 @@ export default function Home() {
   const [gameMode, setGameMode] = useState('solo');
   const [multiplayerStyle, setMultiplayerStyle] = useState('toss');
   const isLobby = gameMode === 'multiplayer' && multiplayerStyle === 'lobby';
-  const [purchaseCategoryId, setPurchaseCategoryId] = useState(null);
 
-  const selectedIsPaid = categoryId ? isPaidCategory(categoryId) : false;
-  const selectedPaidAccess = selectedIsPaid ? paidCategories[categoryId] : null;
-  const canPlaySelectedPaid = selectedPaidAccess && (selectedPaidAccess.owned || selectedPaidAccess.viaAdmin);
-
-  // For a paid category, the real flag count only comes from the
-  // entitlement-gated endpoint — the bundled ALL_COUNTRIES has nothing
-  // for it (see utils/categories.js). Only fetched once access is
-  // actually confirmed, same rule the backend itself enforces.
-  const { countries: paidCountries } = usePaidCategoryCountries(categoryId, selectedIsPaid && canPlaySelectedPaid);
-
-  const categoryCount = useMemo(() => {
-    if (!categoryId) return 0;
-    if (selectedIsPaid) return paidCountries ? paidCountries.length : 0;
-    return countriesForCategory(categoryId, ALL_COUNTRIES).length;
-  }, [categoryId, selectedIsPaid, paidCountries]);
+  const categoryCount = useMemo(
+    () => (categoryId ? countriesForCategory(categoryId, ALL_COUNTRIES).length : 0),
+    [categoryId]
+  );
 
   const effectiveCount = useMemo(() => {
     if (!categoryId || !categoryCount) return 0;
@@ -66,10 +50,8 @@ export default function Home() {
 
   function selectCategory(id) {
     setCategoryId(id);
-    if (!isPaidCategory(id)) {
-      const max = countriesForCategory(id, ALL_COUNTRIES).length || 1;
-      if (customLength > max) setCustomLength(max);
-    }
+    const max = countriesForCategory(id, ALL_COUNTRIES).length || 1;
+    if (customLength > max) setCustomLength(max);
   }
 
   function countFor(id) {
@@ -80,7 +62,7 @@ export default function Home() {
     if (isLobby) {
       // Joining needs no category, so the lobby opens with or without one.
       const lobbyParams = new URLSearchParams({ difficulty, timer: timerEnabled ? '1' : '0', minutes: String(timerMinutes) });
-      if (categoryId && !selectedIsPaid) {
+      if (categoryId) {
         lobbyParams.set('category', categoryId);
         lobbyParams.set('length', length);
         lobbyParams.set('custom', String(customLength));
@@ -88,7 +70,7 @@ export default function Home() {
       navigate(`/lobby?${lobbyParams.toString()}`);
       return;
     }
-    if (!categoryId || (selectedIsPaid && !canPlaySelectedPaid)) return;
+    if (!categoryId) return;
     const params = new URLSearchParams({
       category: categoryId,
       difficulty,
@@ -109,8 +91,6 @@ export default function Home() {
     setMultiplayerStyle('toss');
     document.getElementById('setup')?.scrollIntoView({ behavior: 'smooth' });
   }
-
-  const purchaseCategory = purchaseCategoryId ? paidCategories[purchaseCategoryId] : null;
 
   return (
     <>
@@ -190,7 +170,7 @@ export default function Home() {
               </Link>
               <Link to="/leaderboard" className="mode-card">
                 <h3>Leaderboard</h3>
-                <p>Daily Challenge results: yours, and everyone's when online scores are available.</p>
+                <p>Daily Challenge and Solo scores: yours, and everyone's when online scores are available.</p>
                 <span>See scores →</span>
               </Link>
             </div>
@@ -210,8 +190,6 @@ export default function Home() {
                   categoryId={categoryId}
                   onSelectCategory={selectCategory}
                   countFor={countFor}
-                  paidCategories={paidCategories}
-                  onOpenPurchase={setPurchaseCategoryId}
                 />
               </div>
 
@@ -250,17 +228,13 @@ export default function Home() {
                     variant="primary"
                     block
                     className="play-cta"
-                    disabled={!isLobby && (!categoryId || (selectedIsPaid && !canPlaySelectedPaid) || !categoryCount)}
+                    disabled={!isLobby && (!categoryId || !categoryCount)}
                     onClick={handlePlay}
                   >
                     {isLobby
                       ? 'Create or join a lobby'
                       : !categoryId
                       ? 'Select a category to play'
-                      : selectedIsPaid && !canPlaySelectedPaid
-                      ? 'Purchase this category to play'
-                      : selectedIsPaid && !categoryCount
-                      ? 'Loading category…'
                       : gameMode === 'multiplayer'
                       ? 'Setup Teams'
                       : `Play ${labelForCategory(categoryId)} — ${effectiveCount} flag${effectiveCount === 1 ? '' : 's'}`}
@@ -305,10 +279,6 @@ export default function Home() {
           </div>
         </section>
       </main>
-
-      {purchaseCategory && (
-        <PurchaseModal category={purchaseCategory} user={user} onClose={() => setPurchaseCategoryId(null)} />
-      )}
     </>
   );
 }

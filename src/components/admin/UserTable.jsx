@@ -5,8 +5,7 @@ function Badges({ user }) {
   return (
     <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {user.isAdmin && <span className="badge badge-admin">Admin</span>}
-      {user.status === 'disabled' && <span className="badge badge-disabled">Disabled</span>}
-      {!user.isVerifiedIdentity && <span className="badge badge-unverified">Unverified</span>}
+      {user.status === 'disabled' && <span className="badge badge-disabled">Paused</span>}
     </span>
   );
 }
@@ -17,8 +16,7 @@ export default function UserTable({
   search,
   onSearchChange,
   onPageChange,
-  selectedId,
-  onSelectUser,
+  onSetStatus,
   onDeleteUser,
   currentUserId,
 }) {
@@ -54,25 +52,28 @@ export default function UserTable({
               <th>User</th>
               <th>Provider</th>
               <th>Games</th>
-              <th>Accuracy</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id} className={u.id === selectedId ? 'selected' : ''}>
-                <td onClick={() => onSelectUser(u.id)} style={{ cursor: 'pointer' }}>
+              <tr key={u.id}>
+                <td>
                   <div className="admin-user-row-name">{u.name || '(no name)'}</div>
                   <div className="admin-user-row-email">{u.email || '—'}</div>
                   <Badges user={u} />
                 </td>
                 <td>{u.provider}</td>
                 <td>{u.gamesPlayed}</td>
-                <td>{u.accuracy}%</td>
                 <td>
                   <div className="admin-row-actions">
-                    <Button variant="ghost" size="sm" onClick={() => onSelectUser(u.id)}>
-                      Edit
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={u.id === currentUserId}
+                      onClick={() => onSetStatus(u.id, u.status === 'disabled' ? 'active' : 'disabled')}
+                    >
+                      {u.status === 'disabled' ? 'Resume' : 'Pause'}
                     </Button>
                     {confirmingId === u.id ? (
                       <span className="admin-confirm-row">
@@ -106,7 +107,7 @@ export default function UserTable({
             ))}
             {!users.length && (
               <tr>
-                <td colSpan={5} style={{ color: 'var(--parchment-dim)', padding: '20px 10px' }}>
+                <td colSpan={4} style={{ color: 'var(--parchment-dim)', padding: '20px 10px' }}>
                   No users match this search.
                 </td>
               </tr>

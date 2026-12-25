@@ -10,6 +10,21 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+*.env
+
+# Credentials and private data, wherever they are
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+client_secret*.json
+credentials*.json
+service-account*.json
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
 
 # Editor / OS
 .DS_Store

@@ -66,6 +66,7 @@ export function recordGuestGame(result) {
     score: result.score,
     totalQuestions: result.totalQuestions,
     correct: result.correct,
+    daily: !!result.daily,
     at: new Date().toISOString(),
   });
   stats.recentGames = stats.recentGames.slice(0, 15);

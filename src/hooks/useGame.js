@@ -34,15 +34,17 @@ export function useGame(config, user) {
   useEffect(() => {
     if (!state.ended || !state.result || savedRef.current) return;
     savedRef.current = true;
-    recordGuestGame(state.result);
+    // A pre-set question list means the Daily Challenge, which has its own board.
+    const result = { ...state.result, daily: Boolean(config.questions) };
+    recordGuestGame(result);
     if (user) {
       authedFetch('/api/games', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(state.result),
+        body: JSON.stringify(result),
       });
     }
-  }, [state.ended, state.result, user]);
+  }, [state.ended, state.result, user, config.questions]);
 
   const actions = useMemo(
     () => ({

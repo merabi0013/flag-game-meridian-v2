@@ -1,7 +1,7 @@
 {
   "name": "Meridian — World Flag Atlas",
   "short_name": "Meridian",
-  "description": "A world flag guessing game with continents, regions, historical categories, and local pass-and-play multiplayer.",
+  "description": "A world flag guessing game with continents, regions, US states, and local pass-and-play multiplayer.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

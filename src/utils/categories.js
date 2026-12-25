@@ -5,18 +5,6 @@
  * Pure data + predicates over a country array — ported from the previous
  * vanilla-JS js/categories.js with identical category ids and labels, so
  * existing localStorage guest stats (keyed by these ids) stay valid.
- *
- * Paid categories (access: 'paid') are listed here too, so they appear
- * in the same "World" group as free ones — but this file only carries
- * their id/name/group. Price, enabled/disabled state, and ownership are
- * never hard-coded here; they're always live values from the backend
- * (GET /api/categories/paid, GET /api/me/access — see
- * hooks/usePaidCategories.js), because those can change at any time via
- * the admin panel. `countriesForCategory()` below only resolves the
- * FREE, bundled dataset — a paid category's actual flags come from
- * GET /api/categories/:id/countries (entitlement-checked server-side),
- * fetched separately once ownership is confirmed. Deliberately: this
- * file answers "what categories exist", not "who can play them".
  * -----------------------------------------------------------------------
  */
 import { US_STATES } from '../data/usStates';
@@ -30,22 +18,6 @@ const CONTINENT_DEFS = [
   { id: 'north-america', label: 'North America', group: 'continent', access: 'free', match: (c) => c.continent === 'North America' },
   { id: 'south-america', label: 'South America', group: 'continent', access: 'free', match: (c) => c.continent === 'South America' },
   { id: 'oceania', label: 'Australia / Oceania', group: 'continent', access: 'free', match: (c) => c.continent === 'Oceania' },
-];
-
-/**
- * Historical maps — a category group of its own (not nested under
- * World), each backed by an entitlement-gated backend endpoint the same
- * way World 1914 always has been. Some are free by default (Historical
- * maps default to premium: false server-side — see server/db/index.js's
- * seed and README "Historical categories"); World 1914 predates this
- * group and keeps its existing premium status and stable id unchanged
- * (README "Backward compatibility" — no purchase/history record was
- * ever invalidated by adding this group).
- */
-const HISTORICAL_DEFS = [
-  { id: 'world-1914', label: 'World 1914', group: 'historical', access: 'paid' },
-  { id: 'world-1991', label: 'World 1991', group: 'historical', access: 'paid' },
-  { id: 'world-1945', label: 'World 1945', group: 'historical', access: 'paid' },
 ];
 
 const REGION_DEFS = [
@@ -72,7 +44,7 @@ const REGION_DEFS = [
 // Sets with their own flags rather than a filter over the countries.
 const US_DEFS = [{ id: 'us-states', label: 'US States', group: 'us', access: 'free', dataset: US_STATES }];
 
-const ALL_DEFS = [...CONTINENT_DEFS, ...REGION_DEFS, ...US_DEFS, ...HISTORICAL_DEFS];
+const ALL_DEFS = [...CONTINENT_DEFS, ...REGION_DEFS, ...US_DEFS];
 
 export function allCategories() {
   return ALL_DEFS;
@@ -86,17 +58,10 @@ export function getCategoryDef(id) {
   return ALL_DEFS.find((c) => c.id === id);
 }
 
-export function isPaidCategory(id) {
-  const def = getCategoryDef(id);
-  return !!def && def.access === 'paid';
-}
-
-/** Resolves a FREE category's countries from the bundled dataset. For a
- * paid category this always returns [] — see the file header comment;
- * use hooks/usePaidCategoryCountries.js instead for those. */
+/** The flags in a category, from the bundled datasets. Unknown ids give []. */
 export function countriesForCategory(id, allCountries) {
   const def = getCategoryDef(id);
-  if (!def || def.access === 'paid') return [];
+  if (!def) return [];
   if (def.dataset) return def.dataset.slice();
   if (def.id === 'world') return allCountries.slice();
   return allCountries.filter(def.match);

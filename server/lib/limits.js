@@ -11,7 +11,7 @@
  * same stale number into the new multiplayer endpoint.
  *
  * 300 is comfortably above the largest existing category (World, 197)
- * and any reasonably-sized future paid category, without importing the
+ * and any reasonably-sized future category, without importing the
  * frontend's dataset into the backend just to compute an exact number.
  * -----------------------------------------------------------------------
  */
