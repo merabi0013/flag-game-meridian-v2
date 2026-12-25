@@ -168,9 +168,10 @@ timer does not.
 
 Multiplayer has two styles: **Toss and Play** (one shared device) and
 **Lobby** (`/lobby`, one device each, up to 16). The host gets an `XX-XXXX`
-letter code and an invite link, `/multiplayer/XX-XXXX`. It needs no backend:
-PeerJS connects the devices, using its free public server for the
-introduction. To use your own PeerServer, set `VITE_PEER_HOST`,
+letter code and an invite link, `/multiplayer/XX-XXXX`. PeerJS first tries to
+connect the devices directly, using its free public server for the
+introduction. If that fails and Supabase is configured, messages are relayed
+through Supabase Realtime instead. To use your own PeerServer, set `VITE_PEER_HOST`,
 `VITE_PEER_PORT` and `VITE_PEER_PATH`.
 
 The host sets up a lobby like a Solo game: 10, 20, All or a custom number of
@@ -188,8 +189,10 @@ without affecting the game.
   lobby. Locking the phone or switching apps for long may disconnect players.
 - A lobby that survives the host leaving would need a separate server or
   database.
-- The public PeerJS server has no uptime guarantee, and some restrictive
-  networks block device-to-device connections.
+- Without Supabase, networks that block device-to-device traffic can't join.
+- The relay counts against the Supabase plan's Realtime limits. Its channels
+  are public: anyone who knows a lobby code and inspects traffic could
+  interfere with that lobby.
 - Lobbies use the free categories only.
 - A player who knows how to inspect the browser can work out answers.
 

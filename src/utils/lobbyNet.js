@@ -1,12 +1,17 @@
 /**
  * lobbyNet.js
- * Connects devices with PeerJS (WebRTC). The public PeerJS server only
- * introduces the devices; game messages then travel between them. To use
- * your own PeerServer, set VITE_PEER_HOST / VITE_PEER_PORT / VITE_PEER_PATH.
+ * Connects lobby devices two ways. First choice is PeerJS (WebRTC), directly
+ * between devices. If that fails and Supabase is configured, the guest uses
+ * the relay in lobbyRelay.js. To use your own PeerServer, set
+ * VITE_PEER_HOST / VITE_PEER_PORT / VITE_PEER_PATH.
  */
+import { connectRelay, listenRelay } from './lobbyRelay';
+import { getSupabase } from './supabase';
+
 const PREFIX = 'meridian-lobby-v1-';
 const PING_MS = 3000;
 const SILENT_MS = 12000;
+const DIRECT_MS = 8000; // how long to wait for a direct link before using the relay
 
 async function newPeer(id) {
   const { Peer } = await import('peerjs');
@@ -34,7 +39,6 @@ async function newPeer(id) {
 
 /** Host side. handlers: onJoin(id, name) -> error text or nothing, onMessage(id, msg), onDrop(id) */
 export async function openHost(code, handlers) {
-  const peer = await newPeer(PREFIX + code);
   const guests = new Map(); // playerId -> { conn, seen }
 
   function drop(id, conn) {
@@ -44,7 +48,7 @@ export async function openHost(code, handlers) {
     handlers.onDrop(id);
   }
 
-  peer.on('connection', (conn) => {
+  function accept(conn) {
     let id = null;
     conn.on('data', (msg) => {
       if (msg?.type === 'join' && typeof msg.id === 'string' && !id) {
@@ -67,7 +71,21 @@ export async function openHost(code, handlers) {
       else if (msg?.type !== 'ping') handlers.onMessage(id, msg);
     });
     conn.on('close', () => id && drop(id, conn));
-  });
+  }
+
+  const supabase = await getSupabase().catch(() => null);
+  const relay = supabase ? await listenRelay(supabase, code, accept).catch(() => null) : null;
+  let peer = null;
+  try {
+    peer = await newPeer(PREFIX + code);
+    peer.on('connection', accept);
+  } catch (err) {
+    // A taken code always fails; otherwise the relay alone can run the lobby.
+    if (!relay || err.type === 'unavailable-id') {
+      relay?.close();
+      throw err;
+    }
+  }
 
   const beat = setInterval(() => {
     for (const [id, { conn, seen }] of guests) {
@@ -91,14 +109,25 @@ export async function openHost(code, handlers) {
     close() {
       clearInterval(beat);
       for (const { conn } of guests.values()) if (conn.open) conn.send({ type: 'closed' });
-      setTimeout(() => peer.destroy(), 300);
+      setTimeout(() => {
+        for (const { conn } of guests.values()) conn.close();
+        relay?.close();
+        peer?.destroy();
+      }, 300);
     },
   };
 }
 
 /** Guest side. handlers: onView(view), onEnd(reason) */
 export async function openGuest(code, me, handlers) {
-  const peer = await newPeer();
+  const supabase = await getSupabase().catch(() => null);
+  let peer = null;
+  try {
+    peer = await newPeer();
+  } catch (err) {
+    if (!supabase) throw err;
+  }
+  let relayed = !peer;
   let conn = null;
   let seen = Date.now();
   let joined = false;
@@ -109,16 +138,19 @@ export async function openGuest(code, me, handlers) {
     if (done) return;
     done = true;
     clearInterval(beat);
-    peer.destroy();
+    conn?.close();
+    peer?.destroy();
     handlers.onEnd(reason);
   }
 
   function connect() {
     conn?.close();
-    conn = peer.connect(PREFIX + code, { reliable: true });
+    const next = relayed ? connectRelay(supabase, code) : peer.connect(PREFIX + code, { reliable: true });
+    conn = next;
     seen = Date.now();
-    conn.on('open', () => conn.send({ type: 'join', id: me.id, name: me.name }));
-    conn.on('data', (msg) => {
+    next.on('open', () => next.send({ type: 'join', id: me.id, name: me.name }));
+    next.on('data', (msg) => {
+      if (next !== conn) return;
       seen = Date.now();
       if (msg.type === 'view') {
         joined = true;
@@ -129,15 +161,25 @@ export async function openGuest(code, me, handlers) {
     });
   }
 
-  peer.on('error', (err) => {
-    if (err.type === 'peer-unavailable' && !joined) end(`No lobby found with the code ${code}.`);
+  function useRelay() {
+    relayed = true;
+    connect();
+  }
+
+  peer?.on('error', (err) => {
+    if (err.type !== 'peer-unavailable' || joined || relayed) return;
+    // The host may only be reachable through the relay.
+    if (supabase) useRelay();
+    else end(`No lobby found with the code ${code}.`);
   });
 
   const beat = setInterval(() => {
     if (conn.open) conn.send({ type: 'ping' });
-    if (Date.now() - seen <= SILENT_MS) return;
-    if (++attempts > 3) {
-      end(joined ? 'Lost the connection to the host.' : "Couldn't connect. Try another network, such as mobile data.");
+    const trying = !relayed && !joined && supabase;
+    if (Date.now() - seen <= (trying ? DIRECT_MS : SILENT_MS)) return;
+    if (trying) useRelay();
+    else if (++attempts > 3) {
+      end(joined ? 'Lost the connection to the host.' : "Couldn't connect. Check the lobby code, or try another network.");
     } else connect();
   }, PING_MS);
 
@@ -150,7 +192,10 @@ export async function openGuest(code, me, handlers) {
       done = true;
       clearInterval(beat);
       if (conn.open) conn.send({ type: 'leave' });
-      setTimeout(() => peer.destroy(), 300);
+      setTimeout(() => {
+        conn.close();
+        peer?.destroy();
+      }, 300);
     },
   };
 }
