@@ -40,6 +40,7 @@ meridian-react/
 │   │   └── storage.js                        Guest stats (localStorage)
 │   ├── data/
 │   │   ├── countries.json                 197-entry dataset (unchanged)
+│   │   ├── usStates.json                  50 US state flags
 │   │   └── countries.js                     Loader + getCountryById()
 │   └── styles/
 │       ├── main.css, game.css, responsive.css   Unchanged from the previous version
@@ -142,6 +143,29 @@ setting.
 Everything under "Authentication setup", "Database", "Geographic data",
 and "What's real vs. what needs your configuration" from the previous
 version's README still applies unchanged — the backend didn't change.
+
+## US States category
+
+All 50 states, in its own tab. State flag images come from
+[flagcdn.com](https://flagcdn.com), the CDN of
+[Flagpedia](https://flagpedia.net/us-states/download), which lists them as
+public domain and based on Wikimedia Commons vector files. They are kept
+separate from the countries, so World, the continents, the Daily Challenge and
+the Atlas are unchanged.
+
+## Learning mode
+
+A switch on the main page and under each flag. After a flag is answered it shows
+what the flag looks like, what it represents and some history. The Atlas uses
+the same text.
+
+The only source is the CIA World Factbook (retired February 2026), from a
+public-domain [archive](https://github.com/factbook/factbook.json). Its coverage
+is uneven: many countries have no history note or adoption date, Palestine has
+no flag entry, and it does not cover US states. Where there is nothing, the app
+says so. Rebuild with `scripts/build-flag-facts.py`.
+In Solo and Toss and Play the round timer pauses while you read; a shared Lobby
+timer does not.
 
 ## Daily Challenge and leaderboards
 

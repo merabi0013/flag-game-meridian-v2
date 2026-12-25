@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { labelForCategory } from '../utils/categories';
 import { getCountryById } from '../data/countries';
+import { US_STATES } from '../data/usStates';
 import { IS_SUPPORT_CONFIGURED } from '../config/appConfig';
 import MissedFlagsList from '../components/MissedFlagsList';
 import SupportLink from '../components/SupportLink';
@@ -49,7 +50,7 @@ export default function Results({ result, onPlayAgain, syncNote, heading, childr
         </p>
       )}
 
-      <MissedFlagsList missed={result.missed} getCountry={getCountryById} />
+      <MissedFlagsList missed={result.missed} getCountry={(id) => getCountryById(id) || US_STATES.find((s) => s.id === id)} />
 
       <div className="summary-actions">
         {onPlayAgain && (

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { allCategories, countriesForCategory, labelForCategory, isPaidCategory } from '../utils/categories';
 import { ALL_COUNTRIES } from '../data/countries';
+import { US_STATES } from '../data/usStates';
+import { LearningToggle } from '../components/LearningMode';
 import { useAuthContext } from '../context/AuthContext';
 import { usePaidAccess } from '../hooks/usePaidAccess';
 import { usePaidCategoryCountries } from '../hooks/usePaidCategoryCountries';
@@ -14,7 +16,7 @@ import TimerToggle from '../components/TimerToggle';
 import Button from '../components/Button';
 import PurchaseModal from '../components/PurchaseModal';
 
-const SET_COUNT = allCategories().filter((c) => c.access === 'free' && c.id !== 'world').length;
+const SET_COUNT = allCategories().filter((c) => c.access === 'free' && (c.group === 'continent' || c.group === 'region')).length;
 
 const DIFFICULTY_HELP = {
   easy: 'Pick the answer from four choices.',
@@ -136,7 +138,11 @@ export default function Home() {
           <div className="hero-stat-strip">
             <div className="hero-stat">
               <b>{ALL_COUNTRIES.length}</b>
-              <span>Flags</span>
+              <span>Country flags</span>
+            </div>
+            <div className="hero-stat">
+              <b>{US_STATES.length}</b>
+              <span>US state flags</span>
             </div>
             <div className="hero-stat">
               <b>{SET_COUNT}</b>
@@ -179,7 +185,7 @@ export default function Home() {
               )}
               <Link to="/atlas" className="mode-card">
                 <h3>Atlas</h3>
-                <p>Browse every flag and read a short history of it. Good for studying.</p>
+                <p>Browse every flag and read what it shows, from the CIA World Factbook.</p>
                 <span>Open the atlas →</span>
               </Link>
               <Link to="/leaderboard" className="mode-card">
@@ -196,7 +202,7 @@ export default function Home() {
             <div className="setup-grid">
               <div className="panel">
                 <h2>1. Choose your flags</h2>
-                <p className="panel-sub">A continent, a region, or the whole world.</p>
+                <p className="panel-sub">A continent, a region, the whole world, or the US states.</p>
                 <CategoryGrid
                   allCountries={ALL_COUNTRIES}
                   tab={tab}
@@ -212,6 +218,7 @@ export default function Home() {
               <div className="panel">
                 <h2>2. Set up the game</h2>
                 <p className="panel-sub">For Solo, Toss and Play, or a new Lobby.</p>
+                <LearningToggle />
 
                 {FEATURE_FLAGS.multiplayer && <GameModeToggle
                     mode={gameMode}

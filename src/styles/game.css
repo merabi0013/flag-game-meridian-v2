@@ -221,7 +221,6 @@
 .atlas-flag { width: 96px; height: 64px; display: flex; align-items: center; justify-content: center; }
 .atlas-flag img { max-width: 100%; max-height: 100%; }
 .atlas-card h3 { font-size: 1rem; margin: 0; }
-.atlas-year { font-family: var(--font-mono); font-size: 0.74rem; color: var(--brass-bright); }
 .atlas-card p { margin: 6px 0 0; font-size: 0.84rem; color: var(--parchment-dim); }
 
 /* ---------- Online lobby ---------- */
@@ -252,3 +251,11 @@
 .mode-card span { font-size: 0.85rem; font-weight: 600; color: var(--brass-bright); }
 .difficulty-help { margin: -10px 0 18px; font-size: 0.82rem; color: var(--parchment-dim); }
 .hero h1 { max-width: 20ch; line-height: 1.12; }
+
+.learn-toggle { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 12px; font-size: 0.86rem; color: var(--parchment-dim); cursor: pointer; }
+.learn-toggle input { width: 18px; height: 18px; flex: none; accent-color: var(--brass); }
+.learn-panel { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.learn-panel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.learn-panel h4 { margin: 14px 0 4px; font-size: 0.86rem; color: var(--brass-bright); }
+.learn-panel p { margin: 4px 0; font-size: 0.88rem; line-height: 1.5; white-space: pre-line; }
+.learn-panel small { color: var(--parchment-dim); }

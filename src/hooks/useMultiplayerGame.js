@@ -11,16 +11,20 @@ import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { multiplayerReducer, createMultiplayerInitialState, currentCountry, currentPlayer } from '../utils/multiplayerLogic';
 import { recordGuestMultiplayerGame } from '../utils/multiplayerStorage';
 import { authedFetch } from './useAuth';
+import { useLearningMode } from './useLearningMode';
 
 export function useMultiplayerGame(config, user) {
   const [state, dispatch] = useReducer(multiplayerReducer, config, createMultiplayerInitialState);
   const savedRef = useRef(false);
 
+  const [learning] = useLearningMode();
+
   useEffect(() => {
-    if (!state.timerEnabled || state.ended) return undefined;
+    // Reading about a flag in learning mode doesn't cost round time.
+    if (!state.timerEnabled || state.ended || (learning && state.answered)) return undefined;
     const id = setInterval(() => dispatch({ type: 'TICK' }), 1000);
     return () => clearInterval(id);
-  }, [state.timerEnabled, state.ended]);
+  }, [state.timerEnabled, state.ended, learning, state.answered]);
 
   // Guests keep their result on-device only; an authenticated host's
   // result is also sent to the backend as their permanent history. The

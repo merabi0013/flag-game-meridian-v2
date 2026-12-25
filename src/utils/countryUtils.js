@@ -7,6 +7,8 @@
  * -----------------------------------------------------------------------
  */
 import { shuffle } from './shuffle';
+import { ALL_COUNTRIES } from '../data/countries';
+import { US_STATES } from '../data/usStates';
 
 const MC_OPTION_COUNT = 4;
 
@@ -63,11 +65,22 @@ export function acceptedStrings(country) {
   return [normalize(country.name), ...(ALIASES[country.id] || []).map(normalize)];
 }
 
+// Every exact name, per dataset, so a typo allowance never accepts a
+// different real answer ("Kansas" for Arkansas, "Iraq" for Iran).
+const namesIn = (list) => new Set(list.flatMap(acceptedStrings));
+let countryNames;
+let stateNames;
+function isOtherName(country, guess) {
+  if (country.id.startsWith('us-')) return (stateNames ||= namesIn(US_STATES)).has(guess);
+  return (countryNames ||= namesIn(ALL_COUNTRIES)).has(guess);
+}
+
 export function isCorrectText(country, rawGuess, difficulty) {
   const guess = normalize(rawGuess);
   if (!guess) return false;
   const accepted = acceptedStrings(country);
   if (accepted.includes(guess)) return true;
+  if (isOtherName(country, guess)) return false;
 
   const tolerance = difficulty === 'hard' ? 1 : 2;
   return accepted.some((a) => {

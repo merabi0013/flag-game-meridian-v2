@@ -12,18 +12,22 @@ import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { gameReducer, createInitialState, currentCountry } from '../utils/gameLogic';
 import { recordGuestGame } from '../utils/storage';
 import { authedFetch } from './useAuth';
+import { useLearningMode } from './useLearningMode';
 
 export function useGame(config, user) {
   const [state, dispatch] = useReducer(gameReducer, config, (c) => c.resume || createInitialState(c));
   const savedRef = useRef(false);
 
+  const [learning] = useLearningMode();
+
   // Countdown timer — only runs while a timer was requested and the round
   // is still active.
   useEffect(() => {
-    if (!state.timerEnabled || state.ended) return undefined;
+    // Reading about a flag in learning mode doesn't cost round time.
+    if (!state.timerEnabled || state.ended || (learning && state.answered)) return undefined;
     const id = setInterval(() => dispatch({ type: 'TICK' }), 1000);
     return () => clearInterval(id);
-  }, [state.timerEnabled, state.ended]);
+  }, [state.timerEnabled, state.ended, learning, state.answered]);
 
   // Persist exactly once when the round ends: guest stats always, and a
   // best-effort sync to the backend if the player is signed in.

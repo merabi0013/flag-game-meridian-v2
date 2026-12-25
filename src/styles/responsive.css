@@ -22,6 +22,7 @@
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions .btn { width: 100%; }
   .hero-stat-strip { gap: 18px; }
+  .tab-btn { padding: 8px 11px; }
 
   .panel { padding: 18px; border-radius: var(--radius-md); }
   .category-grid { grid-template-columns: repeat(2, 1fr); }

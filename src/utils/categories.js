@@ -19,6 +19,7 @@
  * file answers "what categories exist", not "who can play them".
  * -----------------------------------------------------------------------
  */
+import { US_STATES } from '../data/usStates';
 
 const CONTINENT_DEFS = [
   { id: 'world', label: 'World', group: 'world', access: 'free' },
@@ -68,7 +69,10 @@ const REGION_DEFS = [
   { id: 'oceania-region', label: 'Oceania', region: 'Oceania' },
 ].map((r) => ({ ...r, group: 'region', access: 'free', match: (c) => c.regions.includes(r.region) }));
 
-const ALL_DEFS = [...CONTINENT_DEFS, ...REGION_DEFS, ...HISTORICAL_DEFS];
+// Sets with their own flags rather than a filter over the countries.
+const US_DEFS = [{ id: 'us-states', label: 'US States', group: 'us', access: 'free', dataset: US_STATES }];
+
+const ALL_DEFS = [...CONTINENT_DEFS, ...REGION_DEFS, ...US_DEFS, ...HISTORICAL_DEFS];
 
 export function allCategories() {
   return ALL_DEFS;
@@ -93,6 +97,7 @@ export function isPaidCategory(id) {
 export function countriesForCategory(id, allCountries) {
   const def = getCategoryDef(id);
   if (!def || def.access === 'paid') return [];
+  if (def.dataset) return def.dataset.slice();
   if (def.id === 'world') return allCountries.slice();
   return allCountries.filter(def.match);
 }

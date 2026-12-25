@@ -36,6 +36,14 @@ export default function CategoryGrid({
         >
           Regions
         </button>
+        <button
+          className={`tab-btn${tab === 'us' ? ' active' : ''}`}
+          role="tab"
+          aria-selected={tab === 'us'}
+          onClick={() => onTabChange('us')}
+        >
+          US States
+        </button>
         {FEATURE_FLAGS.paidCategories && (
           <button
             className={`tab-btn${tab === 'historical' ? ' active' : ''}`}

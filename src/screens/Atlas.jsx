@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { ALL_COUNTRIES } from '../data/countries';
-import HISTORY from '../data/flagHistory.json';
+import FACTS from '../data/flagFacts.json';
 import { normalize, acceptedStrings } from '../utils/countryUtils';
 
 const CONTINENTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
 const SORTED = [...ALL_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
 
 function AtlasCard({ country }) {
-  const { year, history } = HISTORY[country.id];
+  const { meaning, history, description } = FACTS[country.id] || {};
   return (
     <li className="atlas-card">
       <div className="atlas-flag">
@@ -15,8 +15,9 @@ function AtlasCard({ country }) {
       </div>
       <div>
         <h3>{country.name}</h3>
-        <span className="atlas-year">{year}</span>
-        <p>{history}</p>
+        {meaning && <p>{meaning}</p>}
+        {history && <p>{history}</p>}
+        {!meaning && !history && <p>{description || 'No verified information for this flag yet.'}</p>}
       </div>
     </li>
   );
@@ -39,8 +40,8 @@ export default function Atlas() {
     <main className="game-shell">
       <div className="container">
         <span className="eyebrow">Atlas</span>
-        <h1>Every flag, and where it came from</h1>
-        <p className="panel-sub">Years mark when the flag or its core design was adopted.</p>
+        <h1>Every flag, and what it shows</h1>
+        <p className="panel-sub">Text from the CIA World Factbook (archived 2026). Some flags have more detail than others.</p>
 
         <input
           type="search"

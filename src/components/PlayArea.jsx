@@ -5,6 +5,7 @@ import ScoreDisplay from './ScoreDisplay';
 import AnswerOption from './AnswerOption';
 import AnswerInput from './AnswerInput';
 import Button from './Button';
+import { LearnPanel, LearningToggle } from './LearningMode';
 
 /** The in-round view (progress, flag, answers), shared by normal and daily games. */
 export function GameTopbar({ title, state }) {
@@ -89,6 +90,8 @@ export function FlagCard({ state, country, pool, submitAnswer, useHint, skip, ad
                     Next flag →
                   </Button>
                 </div>
+                <LearningToggle />
+                {state.answered && <LearnPanel id={country.id} name={country.name} />}
               </div>
             </div>
   );

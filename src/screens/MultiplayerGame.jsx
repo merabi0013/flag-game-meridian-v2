@@ -12,6 +12,7 @@ import ProgressBar from '../components/ProgressBar';
 import AnswerOption from '../components/AnswerOption';
 import AnswerInput from '../components/AnswerInput';
 import Button from '../components/Button';
+import { LearnPanel, LearningToggle } from '../components/LearningMode';
 import MultiplayerResults from './MultiplayerResults';
 
 function formatSeconds(sec) {
@@ -226,6 +227,8 @@ export default function MultiplayerGameSession({ categoryId, paidPool, params, E
                     Next flag →
                   </Button>
                 </div>
+                <LearningToggle />
+                {state.answered && <LearnPanel id={country.id} name={country.name} />}
               </div>
             </div>
           )}

@@ -215,7 +215,7 @@ export function multiplayerReducer(state, action) {
         return { ...state, hintsUsedThisQuestion, currentOptions, lastHint: { type: 'narrow-options' } };
       }
 
-      const text = `${country.continent} · starts with "${country.name[0].toUpperCase()}" · ${country.name.length} letters`;
+      const text = `${country.continent || 'US state'} · starts with "${country.name[0].toUpperCase()}" · ${country.name.length} letters`;
       return { ...state, hintsUsedThisQuestion, lastHint: { type: 'text', text } };
     }
 

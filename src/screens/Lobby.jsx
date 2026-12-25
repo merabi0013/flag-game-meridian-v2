@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ALL_COUNTRIES } from '../data/countries';
 import { allCategories, countriesForCategory, labelForCategory } from '../utils/categories';
 import { CODE_LENGTH, MAX_NAME, MAX_PLAYERS, cleanCode } from '../utils/lobby';
+import { LearnPanel, LearningToggle } from '../components/LearningMode';
 import { useLobby } from '../hooks/useLobby';
 import { useWarnBeforeUnload } from '../hooks/useWarnBeforeUnload';
 import FlagDisplay from '../components/FlagDisplay';
@@ -337,6 +338,8 @@ function Question({ lobby }) {
           <div className={`feedback-line${tone}`} aria-live="polite">
             {feedback}
           </div>
+          <LearningToggle />
+          {shown && <LearnPanel id={view.flag?.id} name={view.answerName} />}
         </div>
       </div>
       <div className="panel">
