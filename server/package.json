@@ -20,5 +20,5 @@
     "passport-discord": "^0.1.4",
     "passport-google-oauth20": "^2.0.0"
   },
-  "license": "MIT"
+  "license": "AGPL-3.0-only"
 }

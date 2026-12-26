@@ -652,6 +652,6 @@ an https `CLIENT_URL` and https sign-in callbacks.
 
 ## License
 
-[MIT](LICENSE) © 2026 Merabi. Flag images and CIA World Factbook text come from
-third parties and are not covered by this copyright.
+© 2026 Merabi (merabi0013). [AGPL-3.0](LICENSE) with additional terms that
+require showing the creator: see [LICENSING.md](LICENSING.md).
 
